@@ -1,0 +1,8 @@
+# Local tooling
+.claude/
+.venv/
+__pycache__/
+.DS_Store
+
+# Private inspiration material (never commit)
+references/inspiration/
