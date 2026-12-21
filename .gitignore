@@ -9,5 +9,7 @@ references/inspiration/
 
 # Secrets and tool caches
 .env
+.env.*
+!.env.example
 .pytest_cache/
 .ruff_cache/
