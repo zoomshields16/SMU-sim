@@ -2,6 +2,7 @@
 .claude/
 .venv/
 __pycache__/
+*.egg-info/
 .DS_Store
 
 # Private inspiration material (never commit)
