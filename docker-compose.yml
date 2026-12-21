@@ -1,0 +1,22 @@
+# Local development database. These passwords are only for your own machine.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: smusim
+      MYSQL_USER: smusim
+      MYSQL_PASSWORD: smusim
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h127.0.0.1 -usmusim -psmusim -e 'SELECT 1' smusim_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
