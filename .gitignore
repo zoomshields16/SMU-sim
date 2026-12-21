@@ -6,3 +6,8 @@ __pycache__/
 
 # Private inspiration material (never commit)
 references/inspiration/
+
+# Secrets and tool caches
+.env
+.pytest_cache/
+.ruff_cache/
