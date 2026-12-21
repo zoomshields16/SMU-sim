@@ -14,6 +14,23 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: smusim_test
+          MYSQL_USER: smusim
+          MYSQL_PASSWORD: smusim
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysql -h127.0.0.1 -usmusim -psmusim -e 'SELECT 1' smusim_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: mysql+pymysql://smusim:smusim@127.0.0.1:3306/smusim_test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
