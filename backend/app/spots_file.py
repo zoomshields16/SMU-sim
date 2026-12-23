@@ -71,5 +71,21 @@ def _require_unique(label: str, values: list[str]) -> None:
         raise ValueError(f"{label} used more than once: {', '.join(repeated)}")
 
 
+class _StrictLoader(yaml.SafeLoader):
+    """YAML normally keeps the last of two repeated fields. This makes it an error instead."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict:
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=True)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    None, None, f"{key!r} appears twice in the same entry", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep)
+
+
 def read_spots_file(path: Path) -> SpotsFile:
-    return SpotsFile.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+    # _StrictLoader extends SafeLoader, so this is as safe as yaml.safe_load.
+    return SpotsFile.model_validate(yaml.load(path.read_text(encoding="utf-8"), _StrictLoader))

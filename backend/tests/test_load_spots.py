@@ -2,13 +2,14 @@ from copy import deepcopy
 from uuid import uuid4
 
 import pytest
+import yaml
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import load_spots as load_spots_module
 from app.load_spots import DEFAULT_FILE, load_spots, main
-from app.models import Encounter, Fact, Rating, Spot, Visitor
+from app.models import Category, Encounter, Fact, Rating, Spot, Visitor
 from app.spots_file import SpotsFile, read_spots_file
 
 CONTENT = {
@@ -144,3 +145,33 @@ def test_command_stops_before_the_database_when_the_file_is_wrong(tmp_path, monk
 
     assert main() == 1
     assert "Nothing was loaded" in capsys.readouterr().err
+
+
+def test_repeated_field_in_the_file_is_rejected(tmp_path):
+    path = tmp_path / "spots.yaml"
+    path.write_text("categories: []\nspots: []\nspots: []\n")
+
+    with pytest.raises(yaml.YAMLError, match="'spots' appears twice"):
+        read_spots_file(path)
+
+
+def test_unused_category_is_deleted(session: Session, content: dict):
+    load(session, content)
+    content["categories"] = [{"slug": "restaurants", "name": "Restaurants"}]
+    for spot in content["spots"]:
+        spot["category"] = "restaurants"
+    load(session, content)
+
+    assert session.scalars(select(Category.slug)).all() == ["restaurants"]
+
+
+def test_category_of_a_hidden_spot_is_kept(session: Session, content: dict):
+    load(session, content)
+    content["categories"].append({"slug": "landmark", "name": "Landmark"})
+    content["spots"][1]["category"] = "landmark"
+    load(session, content)
+    content["categories"].pop()
+    content["spots"].pop()
+    load(session, content)
+
+    assert set(session.scalars(select(Category.slug))) == {"food", "landmark"}

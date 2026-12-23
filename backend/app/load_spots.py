@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.db import get_engine
@@ -65,6 +65,7 @@ def load_spots(session: Session, data: SpotsFile) -> Summary:
             summary.deactivated.append(number)
 
     session.flush()
+    _delete_unused_categories(session, data)
     return summary
 
 
@@ -76,6 +77,15 @@ def _load_categories(session: Session, data: SpotsFile) -> dict[str, Category]:
         session.add(category)
     session.flush()
     return categories
+
+
+def _delete_unused_categories(session: Session, data: SpotsFile) -> None:
+    """Delete categories that left the file, unless a hidden spot still uses one."""
+    in_file = [category.slug for category in data.categories]
+    in_use = select(Spot.category_id)
+    session.execute(
+        delete(Category).where(Category.slug.not_in(in_file), Category.id.not_in(in_use))
+    )
 
 
 def _update_spot(spot: Spot, entry: SpotEntry, categories: dict[str, Category]) -> None:
