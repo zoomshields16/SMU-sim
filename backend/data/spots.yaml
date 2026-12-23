@@ -1,0 +1,31 @@
+# Everything written about the spots. After editing, load it into the database:
+#   python -m app.load_spots
+
+categories:
+  - slug: food
+    name: Food
+
+spots:
+  - number: "006"
+    name: Shug's Bagels
+    category: food
+    address: 3020 Mockingbird Ln, Dallas, TX 75205
+    tagline: Where long weekends go to recover
+    description: >
+      A New York-style bagel shop in Park Cities Plaza, right by campus. It's the
+      go-to on a Sunday morning after a long weekend, and it gets a second life late
+      at night when After Hours opens.
+    founded: 2020
+    best_time: Right when After Hours opens, before the midnight rush
+    latitude: 32.837205
+    longitude: -96.779867
+    icon: bagel
+    facts:
+      - Founded by SMU grad Justin Shugrue, a New York native.
+      - It opened in June 2020, in the old Lover's Egg Roll space.
+      - Past midnight, it gets super busy.
+    encounters:
+      - slug: timmy
+        name: Timmy
+        text: An injured pigeon who can't fly and just sits on the patio. A rare sight.
+        chance_percent: 5
