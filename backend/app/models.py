@@ -42,6 +42,7 @@ class Spot(Base):
     number: Mapped[str] = mapped_column(CHAR(3), unique=True)
     name: Mapped[str] = mapped_column(String(100))
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
+    address: Mapped[str | None] = mapped_column(String(200))
     tagline: Mapped[str] = mapped_column(String(160))
     description: Mapped[str] = mapped_column(Text)
     founded: Mapped[int | None] = mapped_column(SmallInteger)
@@ -67,6 +68,20 @@ class Fact(Base):
     sort_order: Mapped[int] = mapped_column(SmallInteger)
 
     spot: Mapped[Spot] = relationship(back_populates="facts")
+
+
+class Encounter(Base):
+    """A rare find that sometimes appears when a spot's page opens."""
+
+    __tablename__ = "encounters"
+    __table_args__ = (CheckConstraint("chance_percent BETWEEN 1 AND 100", name="chance_range"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    spot_id: Mapped[int] = mapped_column(ForeignKey("spots.id"), index=True)
+    slug: Mapped[str] = mapped_column(String(40), unique=True)
+    name: Mapped[str] = mapped_column(String(60))
+    text: Mapped[str] = mapped_column(String(300))
+    chance_percent: Mapped[int] = mapped_column(TINYINT)
 
 
 # Rows created by people using the site.

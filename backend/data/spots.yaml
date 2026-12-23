@@ -1,0 +1,1093 @@
+# Everything written about the spots. After editing, load it into the database:
+#   python -m app.load_spots
+
+categories:
+  - slug: landmark
+    name: Landmark
+  - slug: academics
+    name: Academics
+  - slug: arts
+    name: Arts
+  - slug: athletics
+    name: Athletics
+  - slug: housing
+    name: Housing
+  - slug: student-life
+    name: Student Life
+  - slug: food
+    name: Food
+  - slug: shopping
+    name: Shopping
+
+spots:
+  - number: "001"
+    name: Dallas Hall
+    category: landmark
+    address: "3225 University Blvd, Dallas, TX"
+    tagline: The one on the postcard
+    description: >
+      SMU's first building and still the center of campus, sitting on the
+      highest point of the Hilltop. It's home to Dedman College and the English
+      department, with classrooms under the big dome.
+    founded: 1915
+    latitude: 32.845269
+    longitude: -96.784901
+    icon: dome
+    facts:
+      - Named for the people of Dallas, who pledged $300,000 plus land in 1911 to bring SMU here.
+      - The design is based on the Rotunda at the University of Virginia.
+      - It once held every classroom and lab on campus, plus a library, a post office and a snack bar.
+      - SMU's seal is set into the floor of the rotunda.
+
+  - number: "002"
+    name: Fondren Library
+    category: academics
+    address: "6414 Robert S. Hyer Ln, Dallas, TX"
+    tagline: Where finals week lives
+    description: >
+      The main library on campus, with everything from the quiet Centennial
+      Reading Room to group study space in the Collaborative Commons.
+    founded: 1940
+    latitude: 32.844536
+    longitude: -96.783526
+    icon: book
+    facts:
+      - It was the first air-conditioned building on campus, which made it popular right away.
+      - Book requests used to shoot up to the stacks through pneumatic tubes, and the books came back down on a conveyor.
+      - The collection has more than 2 million volumes.
+
+  - number: "003"
+    name: Perkins Chapel
+    category: landmark
+    address: "6001 Bishop Blvd, Dallas, TX"
+    tagline: White steeple, wedding bells
+    description: >
+      The chapel at the center of the Perkins School of Theology. It's used for
+      worship all year and is a popular place to get married.
+    founded: 1951
+    latitude: 32.839741
+    longitude: -96.786119
+    icon: chapel
+    facts:
+      - Its Aeolian-Skinner organ was restored in 1999, along with the rest of the chapel.
+      - It was designed by Mark Lemmon, the architect behind much of campus.
+
+  - number: "004"
+    name: Moody Coliseum
+    category: athletics
+    address: "3009 Binkley Ave, Dallas, TX"
+    tagline: Loud since 1956
+    description: >
+      Home of SMU basketball and volleyball, and the place where graduates walk
+      at Commencement.
+    founded: 1956
+    latitude: 32.840491
+    longitude: -96.780681
+    icon: ball
+    facts:
+      - It opened as SMU Coliseum and was renamed for the Moody family in 1965.
+      - Bob Dylan, the Rolling Stones and the Grateful Dead have all played here.
+      - The Dallas Chaparrals, the ABA team that became the San Antonio Spurs, played home games here.
+
+  - number: "005"
+    name: Gerald J. Ford Stadium
+    category: athletics
+    address: "5801 Bush Ave, Dallas, TX"
+    tagline: Saturdays on the Hilltop
+    description: >
+      Home of SMU football since 2000, when it brought game day back to the
+      middle of campus.
+    founded: 2000
+    best_time: Home football game days
+    latitude: 32.837849
+    longitude: -96.782798
+    icon: football
+    facts:
+      - The field sits 25 feet below ground level.
+      - It's named for Gerald J. Ford, a banker and SMU alum, not the president.
+      - It replaced Ownby Stadium, which stood here from 1926 until it was torn down in 1998.
+
+  - number: "006"
+    name: Shug's Bagels
+    category: food
+    address: 3020 Mockingbird Ln, Dallas, TX 75205
+    tagline: Where long weekends go to recover
+    description: >
+      A New York-style bagel shop in Park Cities Plaza, right by campus. It's the
+      go-to on a Sunday morning after a long weekend, and it gets a second life late
+      at night when After Hours opens.
+    founded: 2020
+    best_time: Right when After Hours opens, before the midnight rush
+    latitude: 32.837205
+    longitude: -96.779867
+    icon: bagel
+    facts:
+      - Founded by SMU grad Justin Shugrue, a New York native.
+      - It opened in June 2020, in the old Lover's Egg Roll space.
+      - Past midnight, it gets super busy.
+    encounters:
+      - slug: timmy
+        name: Timmy
+        text: An injured pigeon who can't fly and just sits on the patio. A rare sight.
+        chance_percent: 5
+
+  - number: "007"
+    name: Snider Plaza
+    category: shopping
+    address: Hillcrest Ave and Daniel Ave, Dallas, TX
+    tagline: Across the street, always
+    description: >
+      The shopping center right next to campus, full of restaurants, shops and
+      coffee. It's an easy walk when you need to get off the Hilltop.
+    founded: 1927
+    latitude: 32.848961
+    longitude: -96.787880
+    icon: shop
+    facts:
+      - It opened in June 1927, when its fountain was switched on in front of a crowd of thousands.
+      - It was built for oilman C.W. Snider, who also paid for SMU's Snider Hall.
+      - The Varsity Theatre opened here in 1929 with more than 1,000 seats.
+
+  - number: "008"
+    name: Mockingbird Station
+    category: shopping
+    address: "5331 E Mockingbird Ln, Dallas, TX"
+    tagline: The way out of the bubble
+    description: >
+      Shops, restaurants and apartments built around the DART rail station, just
+      across Central Expressway from campus.
+    founded: 2001
+    latitude: 32.837514
+    longitude: -96.774343
+    icon: train
+    facts:
+      - It was one of the first developments in Texas designed around a train station.
+      - Trains started stopping here in 1997, a few years before the shops opened.
+      - The rail stop was renamed SMU/Mockingbird Station in 2019.
+
+  - number: "009"
+    name: Clements Hall
+    category: academics
+    address: "3100 Dyer St, Dallas, TX"
+    tagline: A real stinker
+    description: >
+      One of the two original buildings on campus, and it smells like it. It has
+      classrooms, advising and Dedman College offices.
+    founded: 1915
+    latitude: 32.843738
+    longitude: -96.784445
+    icon: hall
+    facts:
+      - It opened as the Women's Building, a dorm, and became a men's dorm called Atkins Hall in 1926.
+      - In 1965 it was turned into classrooms and renamed for William P. Clements, who later became governor of Texas.
+      - Dallas Hall and this were the only two permanent buildings when SMU opened.
+
+  - number: "010"
+    name: Hyer Hall
+    category: academics
+    address: "6424 Robert S. Hyer Ln, Dallas, TX"
+    tagline: Named for the president who taught physics
+    description: >
+      Offices and classrooms for Dedman College on the east side of the main
+      quad, long home to psychology and philosophy.
+    founded: 1927
+    latitude: 32.844923
+    longitude: -96.783901
+    icon: hall
+    facts:
+      - It's named for Robert S. Hyer, SMU's first president and a physicist who worked on the wireless telegraph and early X-rays.
+      - Much of the money to build it came from his former students.
+      - It was the first building on campus made only for teaching and research.
+
+  - number: "011"
+    name: McFarlin Auditorium
+    category: arts
+    address: "6405 Boaz Ln, Dallas, TX"
+    tagline: The big stage
+    description: >
+      SMU's grand old auditorium, with more than 2,300 seats. It hosts concerts,
+      speakers and ceremonies like Opening Convocation.
+    founded: 1926
+    latitude: 32.844230
+    longitude: -96.786176
+    icon: stage
+    facts:
+      - Dr. Martin Luther King Jr. spoke here on March 17, 1966, invited by the Student Senate.
+      - Students had to come here for weekly chapel until 1940.
+      - It has hosted U.S. presidents and heads of state.
+
+  - number: "012"
+    name: Perkins Administration Building
+    category: academics
+    address: "6425 Boaz Ln, Dallas, TX"
+    tagline: Where the president works
+    description: >
+      Home to the offices of SMU's president and provost, on the west side of
+      the main quad.
+    founded: 1926
+    latitude: 32.844921
+    longitude: -96.786160
+    icon: hall
+    facts:
+      - It opened as a one-story building. Two more floors were added in 1938.
+      - Joe and Lois Perkins, whose name is all over campus, paid for the extra floors.
+
+  - number: "013"
+    name: Fondren Science Building
+    category: academics
+    address: "3215 Daniel Ave, Dallas, TX"
+    tagline: Chemistry, physics and bells
+    description: >
+      Chemistry and physics classrooms and labs on the north side of the science
+      quad.
+    founded: 1950
+    latitude: 32.846324
+    longitude: -96.783724
+    icon: flask
+    facts:
+      - The bells you hear every hour come from here. A 25-bell carillon sits in the cupola, a gift from the Class of 1951.
+      - When it opened, every natural science class at SMU was in this building.
+
+  - number: "014"
+    name: Heroy Science Hall
+    category: academics
+    address: "3225 Daniel Ave, Dallas, TX"
+    tagline: Rocks, bones and statistics
+    description: >
+      Connected to Fondren Science but its own building. It has long housed
+      earth sciences, anthropology, sociology and statistics.
+    founded: 1969
+    latitude: 32.846216
+    longitude: -96.784351
+    icon: flask
+    facts:
+      - It's named for a Methodist minister, the father of the geologist who donated the money.
+      - That geologist, William B. Heroy, retired from running a company and came here to teach.
+
+  - number: "015"
+    name: Dedman Life Sciences Building
+    category: academics
+    address: "6501 Airline Ct, Dallas, TX"
+    tagline: Pre-med headquarters
+    description: >
+      Home of the biology department, with labs, classrooms and support for
+      pre-med students.
+    founded: 2001
+    latitude: 32.845685
+    longitude: -96.783152
+    icon: flask
+    facts:
+      - Its lecture hall is named for Harold Jeskey, an organic chemistry professor whose students include more than 1,000 doctors.
+      - The biology greenhouse next to Fondren Science came down when this opened.
+
+  - number: "016"
+    name: Cox School of Business
+    category: academics
+    address: "6214 Bishop Blvd, Dallas, TX"
+    tagline: Suits optional, networking required
+    description: >
+      SMU's business school, spread around the David B. Miller Business
+      Quadrangle: Fincher, Crow and Maguire, plus the newer Bolin-Bridwell,
+      Shaddock and Sheffield halls.
+    founded: 1920
+    latitude: 32.842271
+    longitude: -96.783747
+    icon: briefcase
+    facts:
+      - A $140 million renovation and expansion was dedicated in May 2024.
+      - The quad is named for David Miller, who played basketball at SMU before going into business.
+      - The school is named for Edwin L. Cox, a Dallas oilman and 1942 alum.
+      - There's an Einstein Bros. Bagels in the Fincher Building.
+
+  - number: "017"
+    name: Collins Executive Education Center
+    category: academics
+    address: "3150 Binkley Ave, Dallas, TX"
+    tagline: Business school for people with jobs
+    description: >
+      Home base for Cox's executive programs, with high-tech classrooms and the
+      300-seat Crum Auditorium.
+    founded: 2005
+    latitude: 32.841402
+    longitude: -96.782944
+    icon: briefcase
+    facts:
+      - It's named for James M. Collins, a U.S. congressman from Dallas and SMU alum.
+      - It replaced the Bradfield Computing Center, built in 1957 when computers needed a lot of room.
+
+  - number: "018"
+    name: Caruth Hall
+    category: academics
+    address: "3145 Dyer St, Dallas, TX"
+    tagline: Come for the code, stay for the robots
+    description: >
+      Lyle School of Engineering building that's home to computer science,
+      engineering management and the Innovation Gym, where students build real
+      projects on tight deadlines.
+    founded: 2010
+    latitude: 32.842696
+    longitude: -96.782932
+    icon: gear
+    facts:
+      - It has a Lockheed Martin Skunk Works Lab, modeled after the famous one in California.
+      - It sits where the original 1948 Caruth Hall stood.
+      - The Caruth family gave land in 1911 that helped bring SMU to Dallas.
+
+  - number: "019"
+    name: Embrey Engineering Building
+    category: academics
+    address: "3101 Dyer St, Dallas, TX"
+    tagline: Where things get built
+    description: >
+      Home to mechanical and civil engineering, and to CDHAM, the Center for
+      Digital and Human-Augmented Manufacturing.
+    founded: 2006
+    latitude: 32.842904
+    longitude: -96.782192
+    icon: gear
+    facts:
+      - Zoom, who made this map, does undergraduate research here in CDHAM.
+      - CDHAM is a 5,000-square-foot space for robotics, augmented reality and digital twins.
+      - It was the first LEED Gold-certified building on campus.
+
+  - number: "020"
+    name: Junkins Engineering Building
+    category: academics
+    address: "6251 Airline Rd, Dallas, TX"
+    tagline: Circuits upstairs, clean room downstairs
+    description: >
+      The electrical engineering building, with classrooms, labs and a clean
+      room in the basement.
+    founded: 2002
+    latitude: 32.842517
+    longitude: -96.782045
+    icon: gear
+    facts:
+      - It's named for Jerry R. Junkins, an SMU alum who ran Texas Instruments.
+      - It was the first of three new engineering buildings that went up between 2002 and 2010.
+
+  - number: "021"
+    name: Owen Arts Center
+    category: arts
+    address: "6101 Bishop Blvd, Dallas, TX"
+    tagline: The Jerry Jones building
+    description: >
+      Home of the Meadows School of the Arts. You walk in through the Gene and
+      Jerry Jones Grand Atrium, named for the Dallas Cowboys owner and his wife.
+    founded: 1968
+    latitude: 32.841071
+    longitude: -96.785811
+    icon: star
+    facts:
+      - Gene and Jerry Jones gave $5 million in 2017 to build the new entrance.
+      - It has theatres named for Bob Hope and Margo Jones, and a studio named for Kathy Bates.
+      - It's named for James P. Owen, who played on SMU's first football team in 1915.
+
+  - number: "022"
+    name: Hamon Arts Library
+    category: arts
+    address: "6100 Hillcrest Ave, Dallas, TX"
+    tagline: Books, films and everything in between
+    description: >
+      The arts library for Meadows students, with more than 180,000 books and
+      materials on art, music, film and theatre.
+    founded: 1990
+    latitude: 32.840831
+    longitude: -96.786587
+    icon: palette
+    facts:
+      - Its film collection includes the Tyler, Texas, Black Film Collection.
+      - It also keeps the papers of Dallas artist Jerry Bywaters and actress Greer Garson.
+
+  - number: "023"
+    name: Greer Garson Theatre
+    category: arts
+    address: "6110 Hillcrest Ave, Dallas, TX"
+    tagline: No bad seats
+    description: >
+      A 350-seat theatre built around a thrust stage, so the audience sits on
+      three sides of the actors.
+    founded: 1992
+    latitude: 32.841392
+    longitude: -96.786605
+    icon: stage
+    facts:
+      - It's named for Greer Garson, who won an Oscar for Mrs. Miniver and paid for its construction.
+      - No seat is more than 35 feet from the middle of the stage.
+      - It's modeled on the Stratford Festival Theatre in Canada.
+
+  - number: "024"
+    name: Meadows Museum
+    category: arts
+    address: "5900 Bishop Blvd, Dallas, TX"
+    tagline: A little bit of Spain on Bishop
+    description: >
+      One of the biggest and best collections of Spanish art outside Spain, with
+      work from the 10th century to today.
+    founded: 2001
+    latitude: 32.838417
+    longitude: -96.784375
+    icon: palette
+    facts:
+      - Oilman Algur Meadows fell for Spanish art while looking for oil in Spain in the 1950s.
+      - The moving sculpture out front is Wave, by Santiago Calatrava, who also designed Dallas's Margaret Hunt Hill Bridge.
+      - The museum started in the Owen Arts Center in 1965 and moved here in 2001.
+
+  - number: "025"
+    name: Annette Caldwell Simmons Hall
+    category: academics
+    address: "3101 University Blvd, Dallas, TX"
+    tagline: Teaching the teachers
+    description: >
+      Home of the Simmons School of Education and Human Development, including
+      applied physiology and sport management.
+    founded: 2010
+    latitude: 32.845105
+    longitude: -96.782140
+    icon: cap
+    facts:
+      - Harold Simmons got his start with a small drugstore on Hillcrest across from campus.
+      - It has a lab that studies athletic performance.
+
+  - number: "026"
+    name: Harold Clark Simmons Hall
+    category: academics
+    address: "6401 Airline Rd, Dallas, TX"
+    tagline: Simmons, part two
+    description: >
+      The second building for the Simmons School, connected to the first by a
+      rose garden.
+    founded: 2016
+    latitude: 32.844621
+    longitude: -96.782553
+    icon: cap
+    facts:
+      - It was dedicated in February 2016.
+      - It came out of a $25 million gift from Harold and Annette Simmons.
+
+  - number: "027"
+    name: Ford Hall
+    category: academics
+    address: "3100 McFarlin Blvd, Dallas, TX"
+    tagline: Supercomputers and video games
+    description: >
+      A 50,000-square-foot research hub, home to SMU Guildhall, the graduate
+      video game program, and to SMU's data science institute.
+    founded: 2020
+    latitude: 32.844166
+    longitude: -96.782108
+    icon: chip
+    facts:
+      - Its full name is the Gerald J. Ford Hall for Research and Innovation. Yes, the same Ford as the stadium.
+      - It was built to grow SMU's supercomputing.
+      - Guildhall students make games here, so this map is in good company.
+
+  - number: "028"
+    name: Moody Hall
+    category: academics
+    address: "6404 Airline Rd, Dallas, TX"
+    tagline: Grad school, literally
+    description: >
+      Home of the Moody School of Graduate and Advanced Studies, SMU's newest
+      school.
+    founded: 2023
+    latitude: 32.844632
+    longitude: -96.780727
+    icon: cap
+    facts:
+      - The Moody Foundation's $100 million gift for the school was the largest in SMU history when it was announced in 2019.
+      - It's named for SMU trustee and alum Frances Anne Moody-Dahlberg.
+
+  - number: "029"
+    name: Blanton Student Services Building
+    category: student-life
+    address: "6185 Airline Rd, Dallas, TX"
+    tagline: Where every Mustang starts
+    description: >
+      Admission, the registrar, the bursar and financial aid are all here. If it
+      involves a form or a bill, this is the place.
+    founded: 2003
+    latitude: 32.842055
+    longitude: -96.782547
+    icon: flag
+    facts:
+      - First-time visitors to campus often start here.
+      - The Crain Fountain sits right out front.
+
+  - number: "030"
+    name: Patterson Hall
+    category: student-life
+    address: "3128 Dyer St, Dallas, TX"
+    tagline: Keeping the lights on since 1928
+    description: >
+      Home to SMU Police and the plant that heats and cools campus.
+    founded: 1928
+    latitude: 32.843566
+    longitude: -96.782364
+    icon: shield
+    facts:
+      - The engineering school was based here until 1948.
+      - It's named for Stanley Patterson, who ran facilities from the day SMU opened.
+
+  - number: "031"
+    name: Florence Hall
+    category: academics
+    address: "3330 University Blvd, Dallas, TX"
+    tagline: There used to be a mummy in here
+    description: >
+      The first building of what is now the law school quad, with classrooms and
+      a teaching courtroom.
+    founded: 1924
+    latitude: 32.845605
+    longitude: -96.786133
+    icon: scales
+    facts:
+      - From 1926 to 1946 it held a museum that included an Egyptian mummy.
+      - Real court cases are sometimes heard in its courtroom.
+      - It was the theology school before it was the law school.
+
+  - number: "032"
+    name: Storey Hall
+    category: academics
+    address: "3315 Daniel Ave, Dallas, TX"
+    tagline: Law school front office
+    description: >
+      Offices, classrooms and Karcher Auditorium for the Dedman School of Law.
+    founded: 1950
+    latitude: 32.846371
+    longitude: -96.786123
+    icon: scales
+    facts:
+      - SMU's law students have run free and low-cost legal clinics since 1947.
+      - It's named for Robert G. Storey, a former dean of the law school.
+
+  - number: "033"
+    name: Carr Collins Hall
+    category: academics
+    address: "3300 University Blvd, Dallas, TX"
+    tagline: The old Lawyers Inn
+    description: >
+      Classrooms, offices and study space on the east side of the law quad.
+    founded: 1950
+    latitude: 32.845944
+    longitude: -96.785455
+    icon: scales
+    facts:
+      - It was a dorm for law students called Lawyers Inn.
+      - Hatton Sumners, who chaired the U.S. House Judiciary Committee, lived here for a while.
+
+  - number: "034"
+    name: Underwood Law Library
+    category: academics
+    address: "6550 Hillcrest Ave, Dallas, TX"
+    tagline: All rise for the reading room
+    description: >
+      The law school's library, with hundreds of thousands of volumes on
+      everything from oil and gas to space law.
+    founded: 1970
+    latitude: 32.845943
+    longitude: -96.786658
+    icon: scales
+    facts:
+      - It has more than 8,000 historical law books, most of them from the 1700s or earlier.
+      - It has a courtroom that doubles as a classroom.
+
+  - number: "035"
+    name: Perkins School of Theology
+    category: academics
+    address: "5915 Bishop Blvd, Dallas, TX"
+    tagline: The quiet side of campus
+    description: >
+      SMU's seminary, set around the Prothro Theology Quadrangle in Kirby,
+      Selecman and Prothro halls.
+    founded: 1950
+    latitude: 32.839349
+    longitude: -96.785807
+    icon: chapel
+    facts:
+      - There's a walking labyrinth between Prothro and Selecman halls.
+      - It's one of 13 United Methodist seminaries.
+      - Joe and Lois Perkins paid for seven of its eight original buildings.
+
+  - number: "036"
+    name: Bridwell Library
+    category: academics
+    address: "6005 Bishop Blvd, Dallas, TX"
+    tagline: Pages from a Gutenberg Bible
+    description: >
+      The theology library, known for its rare books and exhibits. Some of its
+      collection dates to the 15th century.
+    founded: 1950
+    latitude: 32.840218
+    longitude: -96.785774
+    icon: book
+    facts:
+      - It owns pages from a Gutenberg Bible.
+      - Its Bible collection has more than 500 Bibles, including medieval manuscripts.
+
+  - number: "037"
+    name: Hughes-Trigg Student Center
+    category: student-life
+    address: "3140 Dyer St, Dallas, TX"
+    tagline: The middle of everything
+    description: >
+      The student center, with food, meeting rooms, student groups and the post
+      office.
+    founded: 1987
+    latitude: 32.843598
+    longitude: -96.783274
+    icon: flag
+    facts:
+      - It's named for Kitty Hughes and Charlie Trigg, who met as SMU students near this spot.
+      - A full renovation wrapped up in 2021.
+      - Chick-fil-A is inside.
+
+  - number: "038"
+    name: Umphrey Lee Center
+    category: food
+    address: "3300 Dyer St, Dallas, TX"
+    tagline: Meet you at the Umph
+    description: >
+      The main dining hall for the north side of campus, all you can eat and
+      close to class. The rest of the building has classrooms and journalism.
+    founded: 1955
+    best_time: Lunch, between classes
+    latitude: 32.843612
+    longitude: -96.786078
+    icon: fork
+    facts:
+      - It used to be the student center, with a bowling alley and a movie theatre.
+      - Umphrey Lee was SMU's first student body president and later its fourth president.
+      - You can add songs to the jukebox from your table.
+
+  - number: "039"
+    name: Smith Health Center
+    category: student-life
+    address: "6211 Bishop Blvd, Dallas, TX"
+    tagline: Sniffles, sprains and flu shots
+    description: >
+      SMU's health center, with medical care, counseling and a pharmacy.
+    founded: 2016
+    latitude: 32.842290
+    longitude: -96.785557
+    icon: cross
+    facts:
+      - It's named for Dr. Bob Smith, a Dallas pediatrician and 1944 alum.
+      - It opened in August 2016 where the old Memorial Health Center stood.
+
+  - number: "040"
+    name: Armstrong Commons
+    category: housing
+    address: "5809 Bush Ave, Dallas, TX"
+    tagline: The one with the cupola
+    description: >
+      Residential Commons on the southeast side of campus, facing Doak Walker
+      Plaza and right next to Ford Stadium.
+    founded: 2014
+    latitude: 32.838531
+    longitude: -96.781124
+    icon: bed
+    facts:
+      - The fifth floor looks out over Ford Stadium.
+      - It's the only one of the five new Commons with a cupola.
+      - Its donors, Bill and Liz Armstrong, met here as first-year geology students.
+
+  - number: "041"
+    name: Loyd Commons
+    category: housing
+    address: "5901 Bush Ave, Dallas, TX"
+    tagline: Views of a president
+    description: >
+      Residential Commons on the east edge of campus, across from the Bush
+      Center.
+    founded: 2014
+    latitude: 32.838820
+    longitude: -96.779664
+    icon: bed
+    facts:
+      - Rooms on the east side look out over the Bush Center's park.
+      - An archway runs right through the building.
+      - It holds 250 students.
+
+  - number: "042"
+    name: Crum Commons
+    category: housing
+    address: "5805 Bush Ave, Dallas, TX"
+    tagline: Skyline seats
+    description: >
+      Residential Commons just east of Ford Stadium, sharing a courtyard with
+      Armstrong.
+    founded: 2014
+    latitude: 32.838053
+    longitude: -96.781135
+    icon: bed
+    facts:
+      - The upper floors on the south side can see the downtown Dallas skyline.
+      - It has the most beds of the five Commons that opened in 2014, with 266.
+
+  - number: "043"
+    name: Kathy Crow Commons
+    category: housing
+    address: "5811 Bush Ave, Dallas, TX"
+    tagline: Small but mighty
+    description: >
+      Residential Commons in the middle of the southeast complex, steps from
+      Arnold Dining.
+    founded: 2014
+    latitude: 32.838380
+    longitude: -96.780246
+    icon: bed
+    facts:
+      - It has a meditation room for prayer or quiet time.
+      - It's the smallest of the five Commons that opened in 2014, with 230 beds.
+
+  - number: "044"
+    name: Ware Commons
+    category: housing
+    address: "5807 Bush Ave, Dallas, TX"
+    tagline: Ahead of the curve
+    description: >
+      Residential Commons on the southeast corner of campus, built to follow the
+      bend in the road.
+    founded: 2014
+    latitude: 32.838086
+    longitude: -96.780108
+    icon: bed
+    facts:
+      - It's the only curved building of the five Commons that opened in 2014.
+      - It has 23 single rooms, the most of those five.
+
+  - number: "045"
+    name: Boaz Commons
+    category: housing
+    address: "3200 Binkley Ave, Dallas, TX"
+    tagline: Right on the Boulevard
+    description: >
+      Residential Commons on Bishop Boulevard, next to Cox and across from
+      Meadows.
+    founded: 1956
+    latitude: 32.841413
+    longitude: -96.784102
+    icon: bed
+    facts:
+      - It's named for Hiram Boaz, SMU's second president.
+      - It was completely rebuilt as a modern dorm in 2008.
+
+  - number: "046"
+    name: McElvaney Commons
+    category: housing
+    address: "6000 Bishop Blvd, Dallas, TX"
+    tagline: Dorm upstairs, pizza downstairs
+    description: >
+      Residential Commons on the South Quad, and the home of Mac's Place.
+    founded: 1959
+    latitude: 32.839687
+    longitude: -96.783854
+    icon: bed
+    facts:
+      - It was the first dorm built on the south side of campus.
+      - It's named for Eugene McElvaney, a Dallas banker who chaired SMU's board.
+
+  - number: "047"
+    name: Mac's Place
+    category: food
+    address: "6000 Bishop Blvd, Dallas, TX"
+    tagline: Grill, pizza, patio
+    description: >
+      A quick stop inside McElvaney Commons for made-to-order grill food and
+      pizza, plus a small convenience store.
+    best_time: After a home football win
+    latitude: 32.839500
+    longitude: -96.783620
+    icon: fork
+    facts:
+      - The patio fills up after football games, especially wins.
+      - It takes meal swipes.
+
+  - number: "048"
+    name: Mary Hay, Peyton and Shuttles Commons
+    category: housing
+    address: "6201 Bishop Blvd, Dallas, TX"
+    tagline: Three halls, one Commons
+    description: >
+      Three halls that make up one Residential Commons, known as MHPS. It's
+      right by Meadows, so plenty of arts students live here.
+    founded: 1950
+    latitude: 32.841759
+    longitude: -96.786100
+    icon: bed
+    facts:
+      - Mary Hay was SMU's dean of women from 1923 to 1934, and the widow of the mayor who helped bring SMU to Dallas.
+      - Peyton was built in 1950, Shuttles in 1957 and Mary Hay in 1959.
+
+  - number: "049"
+    name: Cockrell-McIntosh Commons
+    category: housing
+    address: "5904 Bishop Blvd, Dallas, TX"
+    tagline: South Quad, south side
+    description: >
+      Residential Commons at the south end of the South Quad.
+    founded: 1964
+    latitude: 32.839304
+    longitude: -96.784326
+    icon: bed
+    facts:
+      - It's named for a judge, Joseph Cockrell, and John McIntosh, a Greek and Latin professor.
+      - McIntosh was also president of the Southwest Conference for a time.
+
+  - number: "050"
+    name: Morrison-McGinnis Commons
+    category: housing
+    address: "6004 Bishop Blvd, Dallas, TX"
+    tagline: A coach and an English professor
+    description: >
+      Residential Commons at the north end of the South Quad.
+    founded: 1965
+    latitude: 32.840111
+    longitude: -96.784293
+    icon: bed
+    facts:
+      - Ray Morrison was SMU's first football coach, and he also taught math.
+      - John McGinnis taught English at SMU from 1915 to 1946 and edited the Southwest Review.
+
+  - number: "051"
+    name: Virginia-Snider Commons
+    category: housing
+    address: "3301 Dyer St, Dallas, TX"
+    tagline: Look for the elephant
+    description: >
+      Residential Commons made from two 1926 halls, Virginia and Snider, that
+      were joined together in 1999.
+    founded: 1926
+    latitude: 32.842811
+    longitude: -96.786166
+    icon: bed
+    facts:
+      - There's a colorful elephant carving above the south entrance, bought abroad by an anonymous donor.
+      - Both halls were built as women's dorms.
+      - A major renovation started in 2025.
+
+  - number: "052"
+    name: Moore Hall
+    category: housing
+    address: "5808 Hillcrest Ave, Dallas, TX"
+    tagline: Your first almost-apartment
+    description: >
+      Upper-division housing on Hillcrest with furnished efficiency apartments,
+      for students past their first year.
+    founded: 1959
+    latitude: 32.838391
+    longitude: -96.786588
+    icon: bed
+    facts:
+      - It's named for Bishop John Moore, who helped unite three branches of the Methodist Church in 1939.
+
+  - number: "053"
+    name: Martin Hall
+    category: housing
+    address: "5912 Hillcrest Ave, Dallas, TX"
+    tagline: Off the beaten path
+    description: >
+      Upper-division apartments on the southwest side of campus.
+    founded: 1950
+    latitude: 32.839375
+    longitude: -96.786559
+    icon: bed
+    facts:
+      - It was built for married theology students.
+      - It's named for Bishop Paul E. Martin, a 1919 alum.
+
+  - number: "054"
+    name: Smith-Perkins Hall
+    category: housing
+    address: "6004 Hillcrest Ave, Dallas, TX"
+    tagline: Old bones, new everything
+    description: >
+      Upper-division housing near the theology quad, made from two 1950 halls.
+    founded: 1950
+    latitude: 32.840437
+    longitude: -96.786508
+    icon: bed
+    facts:
+      - It got a $23 million renovation during the 2023-24 school year.
+      - Both halls were first built for theology students.
+
+  - number: "055"
+    name: Arnold Dining Commons
+    category: food
+    address: "5905 Bush Ave, Dallas, TX"
+    tagline: Two floors of food
+    description: >
+      The all-you-can-eat dining hall next to Armstrong and the rest of the
+      southeast Commons.
+    founded: 2014
+    latitude: 32.838988
+    longitude: -96.780169
+    icon: fork
+    facts:
+      - It opened with a wood-burning pizza oven.
+      - It seats 500, with a bright round room for Commons dinners.
+      - It has food made without the nine most common allergens.
+
+  - number: "056"
+    name: Weber End Zone Complex
+    category: athletics
+    address: "5801 Bush Ave, Dallas, TX"
+    tagline: The $100 million end zone
+    description: >
+      The three-level complex that closes in the south end of Ford Stadium, with
+      premium seating looking out over the field.
+    founded: 2024
+    latitude: 32.836981
+    longitude: -96.782792
+    icon: football
+    facts:
+      - It opened in 2024, right as SMU joined the ACC.
+      - The Garry Weber Foundation started it off with a $50 million gift.
+      - It has 1,200 club seats and covers 192,500 square feet.
+
+  - number: "057"
+    name: Loyd All-Sports Center
+    category: athletics
+    address: "5801 Bush Ave, Dallas, TX"
+    tagline: Go see the Heisman
+    description: >
+      Athletics offices, training space and Heritage Hall, SMU's sports history
+      exhibit, at the north end of Ford Stadium.
+    founded: 2000
+    latitude: 32.838650
+    longitude: -96.782900
+    icon: trophy
+    facts:
+      - Heritage Hall is home to Doak Walker's 1948 Heisman Trophy.
+      - It's named for Paul Loyd, captain of SMU's 1967 football team.
+
+  - number: "058"
+    name: Armstrong Fieldhouse
+    category: athletics
+    address: "6024 Bishop Blvd, Dallas, TX"
+    tagline: Football weather, every day
+    description: >
+      An indoor practice field at Bishop and Binkley, used by SMU teams and for
+      big campus events.
+    founded: 2019
+    latitude: 32.840662
+    longitude: -96.784149
+    icon: football
+    facts:
+      - It was called the Indoor Performance Center when it was dedicated in 2019.
+      - It has a full turf field inside.
+
+  - number: "059"
+    name: Crum Basketball Center
+    category: athletics
+    address: "3005 Binkley Ave, Dallas, TX"
+    tagline: Where the work happens
+    description: >
+      The practice home of men's and women's basketball, right next to Moody
+      Coliseum.
+    founded: 2008
+    latitude: 32.840475
+    longitude: -96.779839
+    icon: ball
+    facts:
+      - It has two full practice courts.
+      - SMU's women claimed an unofficial state title after an undefeated 1917-18 season.
+
+  - number: "060"
+    name: Washburne Soccer and Track Stadium
+    category: athletics
+    address: "6000 Ownby Dr, Dallas, TX"
+    tagline: Where SMU football began
+    description: >
+      Home of SMU soccer and track, on the edge of the South Quad.
+    founded: 2022
+    latitude: 32.839643
+    longitude: -96.782341
+    icon: track
+    facts:
+      - SMU's first football stadium, Armstrong Field, was on this site.
+      - The current stadium was dedicated in April 2022.
+
+  - number: "061"
+    name: Dedman Center for Lifetime Sports
+    category: athletics
+    address: "6005 Bush Ave, Dallas, TX"
+    tagline: Leg day on the Hilltop
+    description: >
+      The campus rec center, with a gym, basketball courts, an indoor pool, an
+      indoor track and a climbing wall.
+    founded: 1976
+    latitude: 32.839461
+    longitude: -96.780787
+    icon: dumbbell
+    facts:
+      - The climbing wall is 40 feet high.
+      - A 2006 expansion more than doubled its size.
+      - The Mustang Band's rehearsal hall is on the lower level.
+
+  - number: "062"
+    name: Styslinger/Altec Tennis Complex
+    category: athletics
+    address: "5669 N Central Expy, Dallas, TX"
+    tagline: It used to smell like bread
+    description: >
+      SMU's tennis home, with six indoor and six outdoor courts across
+      Mockingbird from campus.
+    founded: 2015
+    latitude: 32.835749
+    longitude: -96.780495
+    icon: tennis
+    facts:
+      - It's on the old site of Mrs. Baird's Bakery, and alumni still remember the smell of fresh bread drifting over campus.
+      - The outdoor courts are called Turpin Stadium.
+
+  - number: "063"
+    name: Robson & Lindley Aquatics Center
+    category: athletics
+    address: "5550 SMU Blvd, Dallas, TX"
+    tagline: Pool day, but faster
+    description: >
+      Home of SMU swimming and diving, east of Central Expressway.
+    founded: 2017
+    latitude: 32.841421
+    longitude: -96.773199
+    icon: wave
+    facts:
+      - It opened in November 2017 and cost about $30 million.
+      - An outdoor pool, named for Holt Hickman, was added later.
+
+  - number: "064"
+    name: George W. Bush Presidential Center
+    category: landmark
+    address: "2943 SMU Blvd, Dallas, TX"
+    tagline: A president next door
+    description: >
+      The library, museum and institute of the 43rd president, on the east side
+      of campus. It has a full-size Oval Office replica and a Texas native park.
+    founded: 2013
+    latitude: 32.840944
+    longitude: -96.777871
+    icon: flag
+    facts:
+      - All five living presidents came to the dedication on April 25, 2013.
+      - Some of its limestone comes from Midland, where the Bushes met.
+      - Laura Bush graduated from SMU in 1968.
+
+  - number: "065"
+    name: Bishop Boulevard
+    category: landmark
+    address: Bishop Blvd, Dallas, TX
+    tagline: We don't tailgate, we Boulevard
+    description: >
+      The tree-lined road from Mockingbird Lane to Dallas Hall. Before home
+      football games it fills with tents, music and most of campus.
+    founded: 1915
+    best_time: Before a home football game
+    latitude: 32.842772
+    longitude: -96.784990
+    icon: tree
+    facts:
+      - The Boulevard became a tradition in 2000, when Ford Stadium brought football back to campus.
+      - A trolley called the Dinkey used to run to its Mockingbird end.
+      - The Homecoming parade comes down it every fall.
