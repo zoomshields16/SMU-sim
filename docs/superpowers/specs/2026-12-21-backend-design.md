@@ -80,7 +80,7 @@ by visitors, so those only live in MySQL.
 
 ## Data model
 
-Six tables. The first three are content I write (loaded from the file). The last
+Seven tables. The first four are content I write (loaded from the file). The last
 three are created by visitors.
 
 **categories**
@@ -99,6 +99,7 @@ three are created by visitors.
 | number | char(3), unique | "006". The public ID used in URLs and the file. |
 | name | varchar(100) | "Shug's Bagels" |
 | category_id | int, foreign key to categories | |
+| address | varchar(200), nullable | |
 | tagline | varchar(160) | one-liner under the name |
 | description | text | the main write-up |
 | founded | smallint, nullable | year |
@@ -117,6 +118,22 @@ three are created by visitors.
 | spot_id | int, foreign key to spots | |
 | text | varchar(300) | |
 | sort_order | smallint | |
+
+**encounters**
+
+Rare finds, like Timmy the pigeon on the patio at Shug's.
+
+| column | type | notes |
+|---|---|---|
+| id | int, primary key | |
+| spot_id | int, foreign key to spots | |
+| slug | varchar(40), unique | "timmy" |
+| name | varchar(60) | "Timmy" |
+| text | varchar(300) | |
+| chance_percent | tinyint | 1 to 100, with a CHECK constraint |
+
+The browser rolls the odds each time a spot's page opens and remembers what the
+person has found, by slug. Nothing about finds is stored on the server.
 
 **visitors**
 
@@ -166,21 +183,27 @@ spots:
   - number: "006"
     name: Shug's Bagels
     category: food
-    tagline: Bagels, but make it a ritual
-    founded: 2019
-    best_time: Sunday, 11am to 1pm
-    latitude: 32.8372
-    longitude: -96.7801
-    icon: bagel
-    image: art/006-shugs.png
+    address: 3020 Mockingbird Ln, Dallas, TX 75205
+    tagline: Where long weekends go to recover
     description: >
-      Short write-up goes here.
+      A New York-style bagel shop in Park Cities Plaza, right by campus. It's the
+      go-to on a Sunday morning after a long weekend, and it gets a second life late
+      at night when After Hours opens.
+    founded: 2020
+    best_time: Right when After Hours opens, before the midnight rush
+    latitude: 32.837205
+    longitude: -96.779867
+    icon: bagel
     facts:
-      - Popular Sunday-afternoon reset spot after the weekend.
-      - Another fact.
+      - Founded by SMU grad Justin Shugrue, a New York native.
+      - It opened in June 2020, in the old Lover's Egg Roll space.
+      - Past midnight, it gets super busy.
+    encounters:
+      - slug: timmy
+        name: Timmy
+        text: An injured pigeon who can't fly and just sits on the patio. A rare sight.
+        chance_percent: 5
 ```
-
-The details above are placeholders, not checked facts.
 
 The first real content is the 8 spots already in the map preview (Dallas Hall
 through Mockingbird Station). Their positions in the preview are in local metres,
@@ -197,7 +220,8 @@ so they need converting back to latitude and longitude. The map's origin is
 - Runs in one transaction.
 - Matches categories by `slug` and spots by `number`. New ones are inserted,
   existing ones are updated.
-- Replaces each spot's facts with what's in the file.
+- Replaces each spot's facts with what's in the file. Encounters are matched by
+  `slug`.
 - Spots that are in the database but not in the file get `active = false`.
   It never deletes ratings or visits.
 - Prints a summary: added, updated, deactivated.
@@ -214,7 +238,7 @@ latitude, longitude, average rating, rating count. Active spots only.
 
 **GET /api/spots/{number}**
 The full spot page: all of the above plus tagline, description, founded,
-best_time, image, facts in order, and visit count. If the request includes a
+address, best_time, image, facts in order, encounters, and visit count. If the request includes a
 visitor ID, the response also includes that visitor's own rating so the page can
 show it. 404 if the spot doesn't exist or isn't active.
 
