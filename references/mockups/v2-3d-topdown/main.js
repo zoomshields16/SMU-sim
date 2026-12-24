@@ -1,6 +1,10 @@
 import * as THREE from './vendor/three.module.min.js';
+import { openCard } from './card.js';
+import { setupSound } from './sound.js';
+import { PLAZA, buildCampus, fixData } from './campus.js';
 
 const data = await (await fetch('data.json')).json();
+fixData(data);
 
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -109,19 +113,20 @@ const flat = (geo, map, order, color) => {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, color: color || 0xffffff, roughness: 1, depthWrite: false, depthTest: false }));
   m.renderOrder = order; m.receiveShadow = true; scene.add(m); return m;
 };
-const shapeOf = pts => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+const points = pts => pts.map(([x, z]) => new THREE.Vector2(x, -z));
+const shapeOf = (pts, holes = []) => { const s = new THREE.Shape(points(pts)); s.holes = holes.map(h => new THREE.Path(points(h))); return s; };
 
 const ground = new THREE.PlaneGeometry(6000, 6000); ground.rotateX(-Math.PI / 2);
 const gu = ground.attributes.uv; for (let i = 0; i < gu.count; i++) gu.setXY(i, gu.getX(i) * 6000, gu.getY(i) * 6000);
 flat(ground, grassT, -20);
 
 const AREA = { grass: [lawnT, -18], park: [lawnT, -18], garden: [lawnT, -18], recreation_ground: [lawnT, -18], religious: [lawnT, -18], village_green: [lawnT, -18],
-  stadium: [concreteT, -17], parking: [parkingT, -16], pitch: [pitchT, -15], track: [dirtT, -15], swimming_pool: [poolT, -14], construction: [dirtT, -17], railway: [dirtT, -17],
+  stadium: [concreteT, -17], parking: [parkingT, -16], pitch: [pitchT, -15], swimming_pool: [poolT, -14], construction: [dirtT, -17], railway: [dirtT, -17],
   retail: [concreteT, -19], commercial: [concreteT, -19], playground: [dirtT, -15], sports_centre: [concreteT, -17] };
 const areaGeos = {};
 for (const a of data.areas) {
   if (!AREA[a.k]) continue;
-  try { const g = new THREE.ShapeGeometry(shapeOf(a.p)); g.rotateX(-Math.PI / 2); (areaGeos[a.k] ||= []).push(g); } catch (e) {}
+  try { const g = new THREE.ShapeGeometry(shapeOf(a.p, a.holes)); g.rotateX(-Math.PI / 2); (areaGeos[a.k] ||= []).push(g); } catch (e) {}
 }
 for (const k in areaGeos) flat(mergeGeos(areaGeos[k]), AREA[k][0], AREA[k][1]);
 
@@ -175,7 +180,7 @@ for (const b of data.buildings) {
     const dim = Math.min(mxx - mnx, mxz - mnz);
     const R = { campus: [3.2, Math.min(4.5, dim * .3)], commercial: [.5, .7], garage: [.4, .5] }[st] || [2.8, Math.min(4, dim * .38)];
     const thick = R[0], size = Math.max(.3, R[1]);
-    const g = new THREE.ExtrudeGeometry(shapeOf(b.p), { depth: Math.max(1, b.h - thick), bevelEnabled: true, bevelThickness: thick, bevelSize: size, bevelOffset: -size, bevelSegments: 1 });
+    const g = new THREE.ExtrudeGeometry(shapeOf(b.p, b.holes), { depth: Math.max(1, b.h - thick), bevelEnabled: true, bevelThickness: thick, bevelSize: size, bevelOffset: -size, bevelSegments: 1 });
     g.rotateX(-Math.PI / 2);
     const gr = (groups[st] ||= { caps: [], sides: [] });
     const pos = g.attributes.position.array, uv = g.attributes.uv.array;
@@ -217,8 +222,9 @@ const toO = ([x, z]) => [(x - X0) / OCC, (z - Z0) / OCC];
 og.fillStyle = '#000'; og.fillRect(0, 0, OW, OH); og.fillStyle = og.strokeStyle = '#fff'; og.lineJoin = og.lineCap = 'round';
 const polyPath = p => { og.beginPath(); p.forEach((pt, i) => { const [a, b] = toO(pt); i ? og.lineTo(a, b) : og.moveTo(a, b); }); og.closePath(); };
 for (const b of data.buildings) { polyPath(b.p); og.fill(); og.lineWidth = 2; og.stroke(); }
-for (const a of data.areas) if (['parking', 'pitch', 'swimming_pool', 'stadium', 'track', 'railway', 'construction', 'playground'].includes(a.k)) { polyPath(a.p); og.fill(); }
+for (const a of data.areas) if (['parking', 'pitch', 'swimming_pool', 'stadium', 'track', 'railway', 'construction', 'playground', 'fountain'].includes(a.k)) { polyPath(a.p); og.fill(); if (a.sport === 'american_football') { og.lineWidth = 16 / OCC; og.stroke(); } } // keep trees away from the goal posts
 for (const r of data.roads) { og.lineWidth = (r.w + (FOOT.includes(r.k) ? 1.5 : 4)) / OCC; og.beginPath(); r.p.forEach((pt, i) => { const [a, b] = toO(pt); i ? og.lineTo(a, b) : og.moveTo(a, b); }); og.stroke(); }
+og.beginPath(); og.arc(...toO([PLAZA.x, PLAZA.z]), (PLAZA.r + 5) / OCC, 0, 7); og.fill();
 const occ = og.getImageData(0, 0, OW, OH).data;
 const free = (x, z) => { const [a, b] = toO([x, z]); const i = ((b | 0) * OW + (a | 0)) * 4; return a >= 0 && b >= 0 && a < OW && b < OH && occ[i] < 40; };
 
@@ -356,6 +362,8 @@ function quads(list) {
   }
 }
 
+buildCampus({ scene, data, flat, quads, add, solid, tex, poolT, tickers });
+
 // ---------- landmark touches ----------
 const findB = n => data.buildings.find(b => b.n === n);
 const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1]; }); return [x / b.p.length, z / b.p.length]; };
@@ -394,7 +402,7 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
     if (st === 'campus' && dim > 6) {
       const thick = 3.2, top = Math.max(1, b.h - thick), k = 1 + .9 / (dim / 2);
       try {
-        const g = new THREE.ExtrudeGeometry(shapeOf(b.p.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k])), { depth: .9, bevelEnabled: false });
+        const g = new THREE.ExtrudeGeometry(shapeOf(b.p.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]), b.holes), { depth: .9, bevelEnabled: false });
         g.rotateX(-Math.PI / 2); g.translate(0, top - .5, 0); trimGeos.push(g);
       } catch (e) {}
     }
@@ -421,6 +429,9 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
 }
 
 // ---------- cars ----------
+const sound = setupSound(document.getElementById('sound'));
+const SOUND_HEIGHT = 150; // honks and stereos can only be heard when zoomed in closer than this
+const ENGINE_HEIGHT = 220; // sports cars start to be heard here, and get steadily louder all the way in
 {
   const CAR_COLS = [0x4a4a4c, 0x5a5856, 0xa8a49a, 0x8f8c86, 0x7d8084, 0x4a5468, 0x6e4038, 0x8f8270, 0x515c4c, 0x9b968c];
   const body = new THREE.BoxGeometry(1.9, .9, 4.4); body.translate(0, .65, 0);
@@ -453,9 +464,33 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
   for (let i = 0; i < N; i++) { const l = pick(); movers.push({ l, s: rnd() * l.len, dir: rnd() < .5 ? 1 : -1, v: (l.fast ? 22 : 9) * (.75 + rnd() * .5), lane: l.fast ? (rnd() < .5 ? 2 : 5.5) : l.w * .25 }); }
   const [mb, mc] = mk(N);
   movers.forEach((m, i) => mb.setColorAt(i, cc.setHex(CAR_COLS[(rnd() * CAR_COLS.length) | 0])));
-  let last = performance.now();
+  const NOISES = ['honk', 'stereo', 'beep beep', 'stereo', 'squeak'];
+  // Music notes that hop around a car while its stereo is thumping.
+  const NOTE_TIME = 4.2, HOP = .34; // seconds: how long the stereo plays, and one beat of it
+  const notes = ['#f0d27a', '#e8a59a', '#a9c0e6', '#f3ead6', '#b9d49a', '#d9b3dd'].map((color, k) => {
+    const map = tex(128, g => {
+      const draw = (c, d) => { g.fillStyle = c; for (const [x, y, w, h] of k % 2 ? [[6, 20, 8, 6], [18, 17, 8, 6], [12, 6, 3, 16], [23, 4, 3, 15], [12, 4, 14, 5]] : [[8, 20, 9, 7], [14, 4, 3, 18], [17, 5, 5, 4], [20, 8, 4, 5]]) g.fillRect(x - d, y - d, w + d * 2, h + d * 2); };
+      draw('#2b2d35', 2); draw(color, 0);
+    });
+    map.repeat.set(1, 1);
+    const note = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, toneMapped: false })); note.visible = false; note.renderOrder = 5; scene.add(note); return note;
+  });
+  let thumper = null; // the car with the loud stereo: { i, start }
+  function bounceNotes(x, z, now) {
+    const t = (now - thumper.start) / 1000, size = view.h * .03;
+    if (t > NOTE_TIME) { notes.forEach(n => { n.visible = false; }); thumper = null; return; }
+    notes.forEach((n, k) => {
+      const angle = k / notes.length * Math.PI * 2 + t * .5, hop = Math.abs(Math.sin((t / HOP + k % 2) * Math.PI / 2)), out = 3 + size * .5 + hop * size * .6;
+      n.position.set(x + Math.cos(angle) * out, 6, z + Math.sin(angle) * out - hop * size * .4);
+      n.scale.setScalar(size * (.85 + hop * .3)); n.material.rotation = Math.sin(t * 6 + k) * .25;
+      n.material.opacity = Math.min(1, t / .4, (NOTE_TIME - t) / .8); n.visible = true;
+    });
+  }
+  let upNext = []; // like a shuffled deck, so every noise gets its turn
+  let last = performance.now(), quiet = 5;
   tickers.push(() => {
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+    const half = view.h * fovT, listening = view.h < SOUND_HEIGHT && (quiet -= dt) < 0, close = [];
     movers.forEach((m, i) => {
       m.s += m.v * dt * m.dir;
       if (m.s > m.l.len || m.s < 0) { m.dir *= -1; m.s = Math.max(0, Math.min(m.l.len, m.s)); }
@@ -466,8 +501,110 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
       const x = p[k - 1][0] + dx * t - fz * m.lane, z = p[k - 1][1] + dz * t + fx * m.lane;
       o.position.set(x, 0, z); o.rotation.set(0, Math.atan2(fx, fz), 0); o.updateMatrix();
       mb.setMatrixAt(i, o.matrix); mc.setMatrixAt(i, o.matrix);
+      if (listening && Math.abs(x - view.x) < half * camera.aspect && Math.abs(z - view.z) < half) close.push({ i, pan: (x - view.x) / (half * camera.aspect) * .8 });
+      if (thumper?.i === i) bounceNotes(x, z, now);
     });
+    if (close.length) { // one of the cars on screen makes a noise now and then
+      const { i, pan } = close[(Math.random() * close.length) | 0];
+      if (!upNext.length) upNext = [...NOISES];
+      const noise = upNext.splice((Math.random() * upNext.length) | 0, 1)[0], played = sound.traffic(noise, { pan, vol: 1 - .4 * view.h / SOUND_HEIGHT });
+      if (played && noise === 'stereo') thumper = { i, start: now };
+      quiet = 7 + Math.random() * 11;
+    }
     mb.instanceMatrix.needsUpdate = mc.instanceMatrix.needsUpdate = true;
+  });
+  addSportsCar(lanes);
+}
+
+// ---------- the sports car ----------
+// Every so often a red or yellow car races through whatever part of the map is on screen.
+function addSportsCar(lanes) {
+  const SHOW_HEIGHT = 400, COLORS = [0xe0241b, 0xffc414];
+  const paint = new THREE.MeshStandardMaterial({ roughness: .25, metalness: .2 }), glass = solid(0x14181d, { roughness: .2 });
+  const car = new THREE.Group(); car.visible = false; scene.add(car);
+  const part = (w, h, l, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(0, y, z); m.castShadow = true; car.add(m); };
+  part(2.1, .6, 4.7, .55, 0, paint); part(1.6, .45, 1.9, 1.05, -.3, glass); part(1.5, .06, 1, 1.3, -.4, paint); part(2.1, .08, .5, 1.25, -2.2, paint);
+  const fade = document.createElement('canvas'); fade.width = 1; fade.height = 32;
+  const g = fade.getContext('2d'), grad = g.createLinearGradient(0, 0, 0, 32); grad.addColorStop(0, 'rgba(255,255,255,.75)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 1, 32);
+  const streak = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
+  for (const x of [-.8, .8]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35, 15), streak); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.position.set(x, .5, -9.8); m.scale.y = -1; car.add(m); }
+
+  // The map stores a street as many short pieces. Find where they meet, so the car can carry on from one to the next.
+  const key = p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`, junctions = new Map();
+  for (const l of lanes) l.p.forEach((p, i) => { const k = key(p); if (!junctions.has(k)) junctions.set(k, []); junctions.get(k).push([l, i]); });
+  const heading = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+  function extend(path, used, distance) {
+    while (distance > 0) {
+      const end = path.at(-1), h = heading(path.at(-2), end); let best, straightest = -.2; // go as straight as possible, and turn if we must
+      for (const [l, i] of junctions.get(key(end))) {
+        if (used.has(l)) continue;
+        for (const p of [l.p.slice(i), l.p.slice(0, i + 1).reverse()]) {
+          if (p.length < 2) continue;
+          const n = heading(p[0], p[1]), straight = h[0] * n[0] + h[1] * n[1];
+          if (straight > straightest) { straightest = straight; best = { l, p }; }
+        }
+      }
+      if (!best) return;
+      used.add(best.l); path.push(...best.p.slice(1));
+      for (let i = 1; i < best.p.length; i++) distance -= Math.hypot(best.p[i][0] - best.p[i - 1][0], best.p[i][1] - best.p[i - 1][1]);
+    }
+  }
+  // Swap each sharp corner for a short curve, so the car steers around it.
+  function roundCorners(path) {
+    const out = [path[0]], corners = [];
+    for (let i = 1; i < path.length - 1; i++) {
+      const [a, b, c] = [path[i - 1], path[i], path[i + 1]], h = heading(a, b), n = heading(b, c);
+      if (h[0] * n[0] + h[1] * n[1] > .9) { out.push(b); continue; }
+      const cut = Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
+      for (let k = 0; k <= 8; k++) { const t = k / 8, u = -cut * (1 - t) ** 2, w = cut * t ** 2; out.push([b[0] + h[0] * u + n[0] * w, b[1] + h[1] * u + n[1] * w]); }
+      corners.push(out.length - 5);
+    }
+    return { path: [...out, path.at(-1)], corners };
+  }
+  const onScreen = (p, extra) => { const half = view.h * fovT; return Math.abs(p[0] - view.x) < half * camera.aspect + extra && Math.abs(p[1] - view.z) < half + extra; };
+  function findRoute() {
+    const near = lanes.filter(l => l.p.some((b, i) => { // any street with a point well inside the screen
+      if (!i) return onScreen(b, -10);
+      const a = l.p[i - 1], n = Math.ceil((l.cum[i] - l.cum[i - 1]) / 15);
+      for (let k = 1; k <= n; k++) if (onScreen([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], -10)) return true;
+    }));
+    for (let i = 0; i < 12 && near.length; i++) {
+      const l = near[(Math.random() * near.length) | 0], used = new Set([l]), reach = view.h * fovT * camera.aspect * 2 + 120;
+      const line = Math.random() < .5 ? [...l.p] : [...l.p].reverse();
+      extend(line, used, reach); line.reverse(); extend(line, used, reach); // now runs both ways from where we started
+      const { path, corners } = roundCorners(line);
+      if (onScreen(path[0], 20) || onScreen(path.at(-1), 20)) continue; // don't let it pop in or vanish in plain sight
+      const cum = [0]; for (let k = 1; k < path.length; k++) cum.push(cum[k - 1] + Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]));
+      let start = 0; while (start < path.length - 2 && !onScreen(path[start + 1], 60)) start++; // skip the part nobody would see
+      const top = l.fast ? 90 : 62;
+      return { path, cum, corners: corners.map(k => cum[k]), s: cum[start], v: top, top, lane: l.fast ? 3.75 : .3, heard: false, seen: false };
+    }
+  }
+
+  let run = null, wait = 4, last = performance.now();
+  tickers.push(() => {
+    const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+    sound.setEngineVolume((ENGINE_HEIGHT - view.h) / (ENGINE_HEIGHT - MIN_HEIGHT)); // a straight line from 0 to 1
+    if (!run) {
+      if (view.h > SHOW_HEIGHT || (wait -= dt) > 0) return;
+      run = findRoute(); wait = run ? 10 + Math.random() * 12 : 2;
+      if (run) paint.color.setHex(COLORS[(Math.random() * COLORS.length) | 0]);
+      return;
+    }
+    const slow = run.corners.some(c => c - run.s < 34 && run.s - c < 6); // brake into corners, then speed off again
+    run.v += THREE.MathUtils.clamp((slow ? 20 : run.top) - run.v, -120 * dt, 50 * dt);
+    run.s += run.v * dt; const { path, cum, v } = run;
+    if (run.s >= cum.at(-1)) { run = null; car.visible = false; return; }
+    let k = 1; while (cum[k] < run.s) k++;
+    const [fx, fz] = heading(path[k - 1], path[k]), t = run.s - cum[k - 1];
+    const x = path[k - 1][0] + fx * t - fz * run.lane, z = path[k - 1][1] + fz * t + fx * run.lane;
+    car.position.set(x, 0, z); car.rotation.y = Math.atan2(fx, fz); car.visible = true;
+    const visible = onScreen([x, z], 30); run.seen ||= visible;
+    if (run.seen && !visible) { run = null; car.visible = false; return; }
+    if (run.heard) return;
+    const rx = view.x - x, rz = view.z - z, peak = (rx * fx + rz * fz) / v, miss = Math.abs(rx * fz - rz * fx), half = view.h * fovT;
+    if (peak < .15 || peak > 1) return;
+    run.heard = sound.sportsCar({ peak, miss, speed: v, pan: s => (x + fx * v * s - view.x) / (half * camera.aspect) });
   });
 }
 
@@ -478,17 +615,41 @@ sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.62, 0.95, 0.48).normalize();
 
-const SPOTS = [
-  { name: 'Dallas Hall', no: '001', p: [dh.x, dh.z], y: 32, c: '#94503f', d: '#5a2c23', icon: 'dome' },
-  { name: 'Fondren Library', no: '002', p: [-49, -280], y: 18, c: '#4f5c78', d: '#2c3448', icon: 'book' },
-  { name: 'Perkins Chapel', no: '003', p: [-292, 250], y: 22, c: '#94503f', d: '#5a2c23', icon: 'chapel' },
-  { name: 'Moody Coliseum', no: '004', p: [217, 167], y: 22, c: '#4f5c78', d: '#2c3448', icon: 'ball' },
-  { name: 'Gerald J. Ford Stadium', no: '005', p: [19, 459], y: 22, c: '#94503f', d: '#5a2c23', icon: 'football' },
-  { name: "Shug's Bagels", no: '006', p: [293, 530], y: 12, c: '#a98652', d: '#664b28', icon: 'bagel' },
-  { name: 'Snider Plaza', no: '007', p: [-458, -774], y: 12, c: '#6b7a4a', d: '#3c4529', icon: 'shop' },
-  { name: 'Mockingbird Station', no: '008', p: [987, 369], y: 20, c: '#725f84', d: '#43364e', icon: 'train' },
-];
+// Badge colors for each category: main color, then the darker edge.
+const CATEGORY_COLORS = {
+  landmark: ['#94503f', '#5a2c23'], academics: ['#4f5c78', '#2c3448'], arts: ['#725f84', '#43364e'], athletics: ['#a0483f', '#5e241f'],
+  housing: ['#6b7a4a', '#3c4529'], 'student-life': ['#4f7a78', '#294442'], food: ['#a98652', '#664b28'], shopping: ['#8a7a5c', '#4d4331'],
+};
+// Turns latitude and longitude into map meters, the same way fetch_map_data.py does.
+const toMap = s => [(s.longitude + 96.7830) * Math.cos(THREE.MathUtils.degToRad(32.8420)) * 111320, -(s.latitude - 32.8420) * 110540];
+const SPOTS = (await (await fetch('spots.json')).json()).map(s => {
+  const [c, d] = CATEGORY_COLORS[s.category.slug];
+  return { card: s, name: s.name, no: s.number, icon: s.icon, p: toMap(s), y: 18, c, d };
+});
+document.getElementById('spot-count').textContent = SPOTS.length;
 const ICONS = {
+  hall: '<path d="M3 12L16 4l13 8z" fill="#fff"/><path d="M5 14h4v11H5zM11 14h4v11h-4zM17 14h4v11h-4zM23 14h4v11h-4zM3 26h26v3H3z" fill="#fff"/>',
+  bed: '<path d="M3 8h3v11h23v8h-3v-4H6v4H3z" fill="#fff"/><path d="M8 12h7v5H8zM17 12h12v5H17z" fill="#fff"/>',
+  fork: '<path d="M7 3h2v8h1V3h2v8h1V3h2v9a4 4 0 0 1-3 4v13H10V16a4 4 0 0 1-3-4zM20 3c4 1 5 6 5 13h-3v13h-3V3z" fill="#fff"/>',
+  gear: '<circle cx="16" cy="16" r="9" fill="#fff"/><path d="M14 2h4v28h-4zM2 14h28v4H2zM5 8l3-3 19 19-3 3zM24 5l3 3L8 27l-3-3z" fill="#fff"/><circle cx="16" cy="16" r="4" fill="currentColor"/>',
+  flask: '<path d="M12 3h8v3h-1v7l8 14a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l8-14V6h-1z" fill="#fff"/><path d="M11 20h10l4 7H7z" fill="currentColor"/>',
+  scales: '<path d="M15 4h2v22h5v3H10v-3h5zM5 7h22v2H5z" fill="#fff"/><path d="M7 9l5 10H2zM25 9l5 10H20z" fill="#fff"/>',
+  star: '<path d="M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z" fill="#fff"/>',
+  stage: '<path d="M3 4h26v4H3zM3 8h7c0 9-2 14-7 17zM29 8h-7c0 9 2 14 7 17zM3 26h26v3H3z" fill="#fff"/>',
+  palette: '<path d="M16 4C8 4 3 9 3 16s6 12 12 12c3 0 2-3 1-5s1-4 4-4h5c3 0 4-2 4-5 0-6-6-10-13-10z" fill="#fff"/><g fill="currentColor"><circle cx="9" cy="14" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="21" cy="10" r="2"/></g>',
+  cap: '<path d="M1 12l15-7 15 7-15 7z" fill="#fff"/><path d="M8 17v6c4 4 12 4 16 0v-6l-8 4zM27 14h2v10h-2z" fill="#fff"/>',
+  chip: '<path d="M8 8h16v16H8zM11 3h2v26h-2zM19 3h2v26h-2zM3 11h26v2H3zM3 19h26v2H3z" fill="#fff"/><path d="M12 12h8v8h-8z" fill="currentColor"/>',
+  flag: '<path d="M6 3h3v26H6zM9 4h18l-5 6 5 6H9z" fill="#fff"/>',
+  shield: '<path d="M16 3l11 4v9c0 7-5 11-11 13C10 27 5 23 5 16V7z" fill="#fff"/>',
+  cross: '<path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z" fill="#fff"/>',
+  briefcase: '<path d="M11 5h10v5h7v17H4V10h7zm3 3v2h4V8z" fill="#fff"/><path d="M4 17h24v2H4z" fill="currentColor"/>',
+  trophy: '<path d="M9 4h14v9a7 7 0 0 1-5 7v4h5v4H9v-4h5v-4a7 7 0 0 1-5-7zM3 6h5v3H6c0 3 1 4 3 5v3C5 16 3 12 3 6zM29 6h-5v3h2c0 3-1 4-3 5v3c4-1 6-5 6-11z" fill="#fff"/>',
+  track: '<rect x="3" y="8" width="26" height="16" rx="8" stroke="#fff" stroke-width="3" fill="none"/><path d="M10 15h12v2H10z" fill="#fff"/>',
+  dumbbell: '<path d="M3 11h3v10H3zM7 8h4v16H7zM11 14h10v4H11zM21 8h4v16h-4zM26 11h3v10h-3z" fill="#fff"/>',
+  tennis: '<circle cx="16" cy="16" r="12" fill="#fff"/><path d="M7 8c6 5 6 11 0 16M25 8c-6 5-6 11 0 16" stroke="currentColor" stroke-width="2" fill="none"/>',
+  wave: '<path d="M2 12c5-5 9 5 14 0s9 5 14 0M2 21c5-5 9 5 14 0s9 5 14 0" stroke="#fff" stroke-width="3" fill="none"/>',
+  tree: '<path d="M14 20h4v9h-4z" fill="#fff"/><circle cx="16" cy="12" r="9" fill="#fff"/>',
+
   dome: '<path d="M4 26h24v3H4zM6 15h20v10H6z" fill="#fff"/><path d="M8 15a8 8 0 0 1 16 0z" fill="#fff"/><rect x="15" y="3" width="2" height="5" fill="#fff"/><path d="M9 17v7M13 17v7M19 17v7M23 17v7" stroke="currentColor" stroke-width="1.6"/>',
   book: '<path d="M5 6h9a3 3 0 0 1 2 1 3 3 0 0 1 2-1h9v20h-9a2 2 0 0 0-2 1 2 2 0 0 0-2-1H5z" fill="#fff"/><path d="M16 8v18" stroke="currentColor" stroke-width="1.6"/>',
   chapel: '<path d="M16 2l3 8h-6zM11 10h10v18H11z" fill="#fff"/><path d="M6 18h20v10H6z" fill="#fff"/><path d="M16 21v7" stroke="currentColor" stroke-width="2.5"/>',
@@ -500,16 +661,18 @@ const ICONS = {
 };
 const layer = document.getElementById('markers');
 SPOTS.forEach((s, i) => {
-  const el = document.createElement('div'); el.className = 'mk';
-  el.innerHTML = `<div class="shadow" style="animation-delay:${-i * .23}s"></div><div class="bob" style="animation-delay:${-i * .23}s"><div class="coin" style="--c:${s.c};--d:${s.d};color:${s.d};animation-delay:${-i * .4}s"><svg viewBox="0 0 32 32">${ICONS[s.icon]}</svg></div></div><div class="tag"><i>#${s.no}</i>${s.name}</div>`;
-  el.addEventListener('click', () => flyTo(s.p[0], s.p[1], 170));
+  const el = document.createElement('div'); el.className = 'mk'; el.dataset.no = s.no;
+  el.innerHTML = `<div class="shadow" style="animation-delay:${-i * .23}s"></div><div class="bob" style="animation-delay:${-i * .23}s"><div class="coin" style="--c:${s.c};--d:${s.d};color:${s.d};animation-delay:${-i * .4}s"><svg viewBox="0 0 32 32">${ICONS[s.icon] || ICONS.hall}</svg></div></div><div class="tag"><i>#${s.no}</i>${s.name}</div>`;
+  el.addEventListener('click', () => { flyTo(s.p[0], s.p[1], 170); openCard(s.card); });
   layer.appendChild(el); s.el = el; s.v = new THREE.Vector3(s.p[0], s.y, s.p[1]);
 });
 
 const view = { x: 120, z: -60, h: 1150 };
 let target = { x: -120, z: -200, h: 420 }, flying = true;
+const MIN_HEIGHT = 70, MAX_HEIGHT = 2200, ZOOM_SPEED = .01;
+let zoom = null; // where the scroll wheel is heading: { h, mx, my }
 const fovT = Math.tan(THREE.MathUtils.degToRad(33));
-function flyTo(x, z, h) { target = { x, z, h }; flying = true; }
+function flyTo(x, z, h) { zoom = null; target = { x, z, h }; flying = true; }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -522,9 +685,8 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', () => drag = null);
 canvas.addEventListener('wheel', e => {
   e.preventDefault(); flying = false;
-  const k = 2 * view.h * fovT / innerHeight, mx = (e.clientX - innerWidth / 2) * k, mz = (e.clientY - innerHeight / 2) * k;
-  const nh = THREE.MathUtils.clamp(view.h * Math.exp(THREE.MathUtils.clamp(e.deltaY, -120, 120) * 0.0055), 70, 1300), r = nh / view.h;
-  view.x += mx * (1 - r); view.z += mz * (1 - r); view.h = nh;
+  const h = (zoom ? zoom.h : view.h) * Math.exp(THREE.MathUtils.clamp(e.deltaY, -120, 120) * ZOOM_SPEED);
+  zoom = { h: THREE.MathUtils.clamp(h, MIN_HEIGHT, MAX_HEIGHT), mx: e.clientX - innerWidth / 2, my: e.clientY - innerHeight / 2 };
 }, { passive: false });
 
 const tmp = new THREE.Vector3();
@@ -533,12 +695,17 @@ function frame() {
     view.x += (target.x - view.x) * .045; view.z += (target.z - view.z) * .045; view.h += (target.h - view.h) * .045;
     if (Math.abs(target.h - view.h) < 1 && Math.hypot(target.x - view.x, target.z - view.z) < 1) flying = false;
   }
+  if (zoom) { // glide there, keeping the point under the mouse still
+    const nh = view.h * (zoom.h / view.h) ** .28, k = 2 * (view.h - nh) * fovT / innerHeight;
+    view.x += zoom.mx * k; view.z += zoom.my * k; view.h = nh;
+    if (Math.abs(zoom.h / view.h - 1) < .002) zoom = null;
+  }
   view.x = THREE.MathUtils.clamp(view.x, -1200, 1250); view.z = THREE.MathUtils.clamp(view.z, -1150, 1050);
   camera.position.set(view.x, view.h, view.z); camera.lookAt(view.x, 0, view.z);
 
   const half = view.h * fovT * Math.max(camera.aspect, 1) * 1.25 + 60;
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 10; sc.far = 3000; sc.updateProjectionMatrix();
-  sun.target.position.set(view.x, 0, view.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1200);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 10; sc.far = 3000 + half * 2; sc.updateProjectionMatrix();
+  sun.target.position.set(view.x, 0, view.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1200 + half);
 
   tickers.forEach(f => f());
   renderer.render(scene, camera);
@@ -552,3 +719,6 @@ function frame() {
 }
 frame();
 const ld = document.getElementById('loading'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
+
+const start = SPOTS.find(s => s.no === new URLSearchParams(location.search).get('spot'));
+if (start) start.el.click();
