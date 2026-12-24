@@ -18,7 +18,7 @@ BBOX = "32.8325,-96.7960,32.8525,-96.7700"  # south, west, north, east
 QUERY = f"""[out:json][timeout:120];(
 way["building"]({BBOX});way["highway"]({BBOX});way["leisure"]({BBOX});way["landuse"]({BBOX});
 way["amenity"="parking"]({BBOX});way["natural"]({BBOX});node["natural"="tree"]({BBOX});
-relation["leisure"="stadium"]({BBOX});
+relation["building"]({BBOX});relation["leisure"~"stadium|track"]({BBOX});way["amenity"="fountain"]({BBOX});node["man_made"="flagpole"]({BBOX});
 nwr["name"~"Shug|Mockingbird Station|Dallas Hall|Fondren Library|Moody Coliseum|Ford Stadium|Perkins Chapel",i]({BBOX});
 );out geom;"""
 
@@ -70,6 +70,16 @@ def center(bounds):
     return to_xy((bounds["minlat"] + bounds["maxlat"]) / 2, (bounds["minlon"] + bounds["maxlon"]) / 2)
 
 
+def building(tags, pts):
+    kind = tags["building"]
+    return {
+        "k": kind,
+        "h": round(height(tags, BUILDING_HEIGHTS.get(kind, 8)), 1),
+        "p": pts[:-1] if pts[0] == pts[-1] else pts,
+        "n": tags.get("name", ""),
+    }
+
+
 def convert(osm: dict) -> dict:
     out = {"buildings": [], "roads": [], "areas": [], "trees": [], "pois": []}
     seen = set()
@@ -78,15 +88,22 @@ def convert(osm: dict) -> dict:
         if e["type"] == "node":
             if tags.get("natural") == "tree":
                 out["trees"].append(to_xy(e["lat"], e["lon"]))
-            if "name" in tags:
-                out["pois"].append({"name": tags["name"], "p": to_xy(e["lat"], e["lon"])})
+            if "name" in tags or tags.get("man_made") == "flagpole":
+                out["pois"].append({"name": tags.get("name", "Flagpole"), "p": to_xy(e["lat"], e["lon"])})
             continue
         if e["type"] == "relation":
             if "bounds" in e and "name" in tags:
                 out["pois"].append({"name": tags["name"], "p": center(e["bounds"])})
-            for m in e.get("members", []):
-                if m.get("role") == "outer" and "geometry" in m and tags.get("leisure") == "stadium":
-                    out["areas"].append({"k": "stadium", "p": ring(m["geometry"])})
+            # Shapes with holes in them, like a building around a courtyard or a running track.
+            outers = [ring(m["geometry"]) for m in e.get("members", []) if m.get("role") == "outer" and "geometry" in m]
+            holes = [ring(m["geometry"])[:-1] for m in e.get("members", []) if m.get("role") == "inner" and "geometry" in m]
+            for pts in outers:
+                if len(pts) < 4 or pts[0] != pts[-1]:
+                    continue
+                if "building" in tags:
+                    out["buildings"].append({**building(tags, pts), "holes": holes})
+                elif tags.get("leisure") in ("stadium", "track"):
+                    out["areas"].append({"k": tags["leisure"], "p": pts[:-1], "holes": holes})
             continue
         if "geometry" not in e or e["id"] in seen:
             continue
@@ -96,19 +113,18 @@ def convert(osm: dict) -> dict:
         if name and "bounds" in e and any(s in name.lower() for s in LANDMARKS):
             out["pois"].append({"name": name, "p": center(e["bounds"])})
         if "building" in tags and len(pts) >= 4:
-            kind = tags["building"]
-            out["buildings"].append({
-                "k": kind,
-                "h": round(height(tags, BUILDING_HEIGHTS.get(kind, 8)), 1),
-                "p": pts[:-1] if pts[0] == pts[-1] else pts,
-                "n": name,
-            })
+            out["buildings"].append(building(tags, pts))
         elif tags.get("highway") in ROAD_WIDTHS:
             out["roads"].append({"k": tags["highway"], "w": ROAD_WIDTHS[tags["highway"]], "p": pts})
         else:
-            kind = tags.get("leisure") or tags.get("landuse") or tags.get("natural") or ("parking" if tags.get("amenity") == "parking" else None)
+            kind = tags.get("leisure") or tags.get("landuse") or tags.get("natural") or (
+                tags["amenity"] if tags.get("amenity") in ("parking", "fountain") else None
+            )
             if kind and len(pts) >= 4 and pts[0] == pts[-1]:
-                out["areas"].append({"k": kind, "p": pts[:-1]})
+                area = {"k": kind, "p": pts[:-1]}
+                if "sport" in tags:
+                    area["sport"] = tags["sport"]
+                out["areas"].append(area)
     return out
 
 

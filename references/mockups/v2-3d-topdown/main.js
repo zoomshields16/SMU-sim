@@ -1,7 +1,9 @@
 import * as THREE from './vendor/three.module.min.js';
 import { setupSound } from './sound.js';
+import { PLAZA, buildCampus, fixData } from './campus.js';
 
 const data = await (await fetch('data.json')).json();
+fixData(data);
 
 const canvas = document.getElementById('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
@@ -110,19 +112,20 @@ const flat = (geo, map, order, color) => {
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, color: color || 0xffffff, roughness: 1, depthWrite: false, depthTest: false }));
   m.renderOrder = order; m.receiveShadow = true; scene.add(m); return m;
 };
-const shapeOf = pts => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+const points = pts => pts.map(([x, z]) => new THREE.Vector2(x, -z));
+const shapeOf = (pts, holes = []) => { const s = new THREE.Shape(points(pts)); s.holes = holes.map(h => new THREE.Path(points(h))); return s; };
 
 const ground = new THREE.PlaneGeometry(6000, 6000); ground.rotateX(-Math.PI / 2);
 const gu = ground.attributes.uv; for (let i = 0; i < gu.count; i++) gu.setXY(i, gu.getX(i) * 6000, gu.getY(i) * 6000);
 flat(ground, grassT, -20);
 
 const AREA = { grass: [lawnT, -18], park: [lawnT, -18], garden: [lawnT, -18], recreation_ground: [lawnT, -18], religious: [lawnT, -18], village_green: [lawnT, -18],
-  stadium: [concreteT, -17], parking: [parkingT, -16], pitch: [pitchT, -15], track: [dirtT, -15], swimming_pool: [poolT, -14], construction: [dirtT, -17], railway: [dirtT, -17],
+  stadium: [concreteT, -17], parking: [parkingT, -16], pitch: [pitchT, -15], swimming_pool: [poolT, -14], construction: [dirtT, -17], railway: [dirtT, -17],
   retail: [concreteT, -19], commercial: [concreteT, -19], playground: [dirtT, -15], sports_centre: [concreteT, -17] };
 const areaGeos = {};
 for (const a of data.areas) {
   if (!AREA[a.k]) continue;
-  try { const g = new THREE.ShapeGeometry(shapeOf(a.p)); g.rotateX(-Math.PI / 2); (areaGeos[a.k] ||= []).push(g); } catch (e) {}
+  try { const g = new THREE.ShapeGeometry(shapeOf(a.p, a.holes)); g.rotateX(-Math.PI / 2); (areaGeos[a.k] ||= []).push(g); } catch (e) {}
 }
 for (const k in areaGeos) flat(mergeGeos(areaGeos[k]), AREA[k][0], AREA[k][1]);
 
@@ -176,7 +179,7 @@ for (const b of data.buildings) {
     const dim = Math.min(mxx - mnx, mxz - mnz);
     const R = { campus: [3.2, Math.min(4.5, dim * .3)], commercial: [.5, .7], garage: [.4, .5] }[st] || [2.8, Math.min(4, dim * .38)];
     const thick = R[0], size = Math.max(.3, R[1]);
-    const g = new THREE.ExtrudeGeometry(shapeOf(b.p), { depth: Math.max(1, b.h - thick), bevelEnabled: true, bevelThickness: thick, bevelSize: size, bevelOffset: -size, bevelSegments: 1 });
+    const g = new THREE.ExtrudeGeometry(shapeOf(b.p, b.holes), { depth: Math.max(1, b.h - thick), bevelEnabled: true, bevelThickness: thick, bevelSize: size, bevelOffset: -size, bevelSegments: 1 });
     g.rotateX(-Math.PI / 2);
     const gr = (groups[st] ||= { caps: [], sides: [] });
     const pos = g.attributes.position.array, uv = g.attributes.uv.array;
@@ -218,8 +221,9 @@ const toO = ([x, z]) => [(x - X0) / OCC, (z - Z0) / OCC];
 og.fillStyle = '#000'; og.fillRect(0, 0, OW, OH); og.fillStyle = og.strokeStyle = '#fff'; og.lineJoin = og.lineCap = 'round';
 const polyPath = p => { og.beginPath(); p.forEach((pt, i) => { const [a, b] = toO(pt); i ? og.lineTo(a, b) : og.moveTo(a, b); }); og.closePath(); };
 for (const b of data.buildings) { polyPath(b.p); og.fill(); og.lineWidth = 2; og.stroke(); }
-for (const a of data.areas) if (['parking', 'pitch', 'swimming_pool', 'stadium', 'track', 'railway', 'construction', 'playground'].includes(a.k)) { polyPath(a.p); og.fill(); }
+for (const a of data.areas) if (['parking', 'pitch', 'swimming_pool', 'stadium', 'track', 'railway', 'construction', 'playground', 'fountain'].includes(a.k)) { polyPath(a.p); og.fill(); if (a.sport === 'american_football') { og.lineWidth = 16 / OCC; og.stroke(); } } // keep trees away from the goal posts
 for (const r of data.roads) { og.lineWidth = (r.w + (FOOT.includes(r.k) ? 1.5 : 4)) / OCC; og.beginPath(); r.p.forEach((pt, i) => { const [a, b] = toO(pt); i ? og.lineTo(a, b) : og.moveTo(a, b); }); og.stroke(); }
+og.beginPath(); og.arc(...toO([PLAZA.x, PLAZA.z]), (PLAZA.r + 5) / OCC, 0, 7); og.fill();
 const occ = og.getImageData(0, 0, OW, OH).data;
 const free = (x, z) => { const [a, b] = toO([x, z]); const i = ((b | 0) * OW + (a | 0)) * 4; return a >= 0 && b >= 0 && a < OW && b < OH && occ[i] < 40; };
 
@@ -357,6 +361,8 @@ function quads(list) {
   }
 }
 
+buildCampus({ scene, data, flat, quads, add, solid, tex, poolT, tickers });
+
 // ---------- landmark touches ----------
 const findB = n => data.buildings.find(b => b.n === n);
 const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1]; }); return [x / b.p.length, z / b.p.length]; };
@@ -395,7 +401,7 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
     if (st === 'campus' && dim > 6) {
       const thick = 3.2, top = Math.max(1, b.h - thick), k = 1 + .9 / (dim / 2);
       try {
-        const g = new THREE.ExtrudeGeometry(shapeOf(b.p.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k])), { depth: .9, bevelEnabled: false });
+        const g = new THREE.ExtrudeGeometry(shapeOf(b.p.map(([x, z]) => [cx + (x - cx) * k, cz + (z - cz) * k]), b.holes), { depth: .9, bevelEnabled: false });
         g.rotateX(-Math.PI / 2); g.translate(0, top - .5, 0); trimGeos.push(g);
       } catch (e) {}
     }
