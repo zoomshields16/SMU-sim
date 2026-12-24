@@ -508,8 +508,10 @@ SPOTS.forEach((s, i) => {
 
 const view = { x: 120, z: -60, h: 1150 };
 let target = { x: -120, z: -200, h: 420 }, flying = true;
+const MIN_HEIGHT = 70, MAX_HEIGHT = 2200, ZOOM_SPEED = .01;
+let zoom = null; // where the scroll wheel is heading: { h, mx, my }
 const fovT = Math.tan(THREE.MathUtils.degToRad(33));
-function flyTo(x, z, h) { target = { x, z, h }; flying = true; }
+function flyTo(x, z, h) { zoom = null; target = { x, z, h }; flying = true; }
 function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
 addEventListener('resize', resize); resize();
 
@@ -522,9 +524,8 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerup', () => drag = null);
 canvas.addEventListener('wheel', e => {
   e.preventDefault(); flying = false;
-  const k = 2 * view.h * fovT / innerHeight, mx = (e.clientX - innerWidth / 2) * k, mz = (e.clientY - innerHeight / 2) * k;
-  const nh = THREE.MathUtils.clamp(view.h * Math.exp(THREE.MathUtils.clamp(e.deltaY, -120, 120) * 0.0055), 70, 1300), r = nh / view.h;
-  view.x += mx * (1 - r); view.z += mz * (1 - r); view.h = nh;
+  const h = (zoom ? zoom.h : view.h) * Math.exp(THREE.MathUtils.clamp(e.deltaY, -120, 120) * ZOOM_SPEED);
+  zoom = { h: THREE.MathUtils.clamp(h, MIN_HEIGHT, MAX_HEIGHT), mx: e.clientX - innerWidth / 2, my: e.clientY - innerHeight / 2 };
 }, { passive: false });
 
 const tmp = new THREE.Vector3();
@@ -533,12 +534,17 @@ function frame() {
     view.x += (target.x - view.x) * .045; view.z += (target.z - view.z) * .045; view.h += (target.h - view.h) * .045;
     if (Math.abs(target.h - view.h) < 1 && Math.hypot(target.x - view.x, target.z - view.z) < 1) flying = false;
   }
+  if (zoom) { // glide there, keeping the point under the mouse still
+    const nh = view.h * (zoom.h / view.h) ** .28, k = 2 * (view.h - nh) * fovT / innerHeight;
+    view.x += zoom.mx * k; view.z += zoom.my * k; view.h = nh;
+    if (Math.abs(zoom.h / view.h - 1) < .002) zoom = null;
+  }
   view.x = THREE.MathUtils.clamp(view.x, -1200, 1250); view.z = THREE.MathUtils.clamp(view.z, -1150, 1050);
   camera.position.set(view.x, view.h, view.z); camera.lookAt(view.x, 0, view.z);
 
   const half = view.h * fovT * Math.max(camera.aspect, 1) * 1.25 + 60;
-  const sc = sun.shadow.camera; sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 10; sc.far = 3000; sc.updateProjectionMatrix();
-  sun.target.position.set(view.x, 0, view.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1200);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -half; sc.right = sc.top = half; sc.near = 10; sc.far = 3000 + half * 2; sc.updateProjectionMatrix();
+  sun.target.position.set(view.x, 0, view.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 1200 + half);
 
   tickers.forEach(f => f());
   renderer.render(scene, camera);
