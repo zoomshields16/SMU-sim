@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SMU Campus Explorer — 3D top-down test</title>
+<title>SMU Campus Explorer — map preview</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0f22; font-family: 'Trebuchet MS', sans-serif; user-select: none; }
@@ -48,6 +48,7 @@
   .tag i { font-style: normal; color: #d9c48a; margin-right: 6px; }
   .mk:hover .tag { opacity: 1; }
 </style>
+<link rel="stylesheet" href="card.css">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -55,7 +56,7 @@
 <div id="markers"></div>
 <div class="hud-top">
   <div class="logo">SMU<small>CAMPUS EXPLORER</small></div>
-  <div class="pills"><button class="pill" id="sound" type="button">SOUND</button><div class="pill">&#9670; SPOTS <b>8</b> / 40</div><div class="pill">&#9728; 53&deg; DALLAS</div></div>
+  <div class="pills"><button class="pill" id="sound" type="button">SOUND</button><div class="pill">&#9670; SPOTS <b id="spot-count"></b></div><div class="pill">&#9728; 53&deg; DALLAS</div></div>
 </div>
 <div class="compass">N</div>
 <div class="hint">DRAG TO MOVE &nbsp;&#9670;&nbsp; SCROLL TO ZOOM &nbsp;&#9670;&nbsp; CLICK A SPOT</div>

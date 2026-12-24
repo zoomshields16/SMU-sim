@@ -12,6 +12,11 @@ Click a spot to learn about it.
 
 Then open http://localhost:8765
 
+The cards come from `backend/data/spots.yaml`. After editing it, update the preview
+from the `backend` folder:
+
+    python -m app.export_spots
+
 ## Built with
 
 - three.js for the 3D map

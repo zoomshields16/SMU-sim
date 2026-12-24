@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { openCard } from './card.js';
 import { setupSound } from './sound.js';
 import { PLAZA, buildCampus, fixData } from './campus.js';
 
@@ -589,17 +590,41 @@ sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.
 scene.add(sun, sun.target);
 const SUN_DIR = new THREE.Vector3(-0.62, 0.95, 0.48).normalize();
 
-const SPOTS = [
-  { name: 'Dallas Hall', no: '001', p: [dh.x, dh.z], y: 32, c: '#94503f', d: '#5a2c23', icon: 'dome' },
-  { name: 'Fondren Library', no: '002', p: [-49, -280], y: 18, c: '#4f5c78', d: '#2c3448', icon: 'book' },
-  { name: 'Perkins Chapel', no: '003', p: [-292, 250], y: 22, c: '#94503f', d: '#5a2c23', icon: 'chapel' },
-  { name: 'Moody Coliseum', no: '004', p: [217, 167], y: 22, c: '#4f5c78', d: '#2c3448', icon: 'ball' },
-  { name: 'Gerald J. Ford Stadium', no: '005', p: [19, 459], y: 22, c: '#94503f', d: '#5a2c23', icon: 'football' },
-  { name: "Shug's Bagels", no: '006', p: [293, 530], y: 12, c: '#a98652', d: '#664b28', icon: 'bagel' },
-  { name: 'Snider Plaza', no: '007', p: [-458, -774], y: 12, c: '#6b7a4a', d: '#3c4529', icon: 'shop' },
-  { name: 'Mockingbird Station', no: '008', p: [987, 369], y: 20, c: '#725f84', d: '#43364e', icon: 'train' },
-];
+// Badge colors for each category: main color, then the darker edge.
+const CATEGORY_COLORS = {
+  landmark: ['#94503f', '#5a2c23'], academics: ['#4f5c78', '#2c3448'], arts: ['#725f84', '#43364e'], athletics: ['#a0483f', '#5e241f'],
+  housing: ['#6b7a4a', '#3c4529'], 'student-life': ['#4f7a78', '#294442'], food: ['#a98652', '#664b28'], shopping: ['#8a7a5c', '#4d4331'],
+};
+// Turns latitude and longitude into map meters, the same way fetch_map_data.py does.
+const toMap = s => [(s.longitude + 96.7830) * Math.cos(THREE.MathUtils.degToRad(32.8420)) * 111320, -(s.latitude - 32.8420) * 110540];
+const SPOTS = (await (await fetch('spots.json')).json()).map(s => {
+  const [c, d] = CATEGORY_COLORS[s.category.slug];
+  return { card: s, name: s.name, no: s.number, icon: s.icon, p: toMap(s), y: 18, c, d };
+});
+document.getElementById('spot-count').textContent = SPOTS.length;
 const ICONS = {
+  hall: '<path d="M3 12L16 4l13 8z" fill="#fff"/><path d="M5 14h4v11H5zM11 14h4v11h-4zM17 14h4v11h-4zM23 14h4v11h-4zM3 26h26v3H3z" fill="#fff"/>',
+  bed: '<path d="M3 8h3v11h23v8h-3v-4H6v4H3z" fill="#fff"/><path d="M8 12h7v5H8zM17 12h12v5H17z" fill="#fff"/>',
+  fork: '<path d="M7 3h2v8h1V3h2v8h1V3h2v9a4 4 0 0 1-3 4v13H10V16a4 4 0 0 1-3-4zM20 3c4 1 5 6 5 13h-3v13h-3V3z" fill="#fff"/>',
+  gear: '<circle cx="16" cy="16" r="9" fill="#fff"/><path d="M14 2h4v28h-4zM2 14h28v4H2zM5 8l3-3 19 19-3 3zM24 5l3 3L8 27l-3-3z" fill="#fff"/><circle cx="16" cy="16" r="4" fill="currentColor"/>',
+  flask: '<path d="M12 3h8v3h-1v7l8 14a2 2 0 0 1-2 3H7a2 2 0 0 1-2-3l8-14V6h-1z" fill="#fff"/><path d="M11 20h10l4 7H7z" fill="currentColor"/>',
+  scales: '<path d="M15 4h2v22h5v3H10v-3h5zM5 7h22v2H5z" fill="#fff"/><path d="M7 9l5 10H2zM25 9l5 10H20z" fill="#fff"/>',
+  star: '<path d="M16 2l4 10h10l-8 6 3 11-9-7-9 7 3-11-8-6h10z" fill="#fff"/>',
+  stage: '<path d="M3 4h26v4H3zM3 8h7c0 9-2 14-7 17zM29 8h-7c0 9 2 14 7 17zM3 26h26v3H3z" fill="#fff"/>',
+  palette: '<path d="M16 4C8 4 3 9 3 16s6 12 12 12c3 0 2-3 1-5s1-4 4-4h5c3 0 4-2 4-5 0-6-6-10-13-10z" fill="#fff"/><g fill="currentColor"><circle cx="9" cy="14" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="21" cy="10" r="2"/></g>',
+  cap: '<path d="M1 12l15-7 15 7-15 7z" fill="#fff"/><path d="M8 17v6c4 4 12 4 16 0v-6l-8 4zM27 14h2v10h-2z" fill="#fff"/>',
+  chip: '<path d="M8 8h16v16H8zM11 3h2v26h-2zM19 3h2v26h-2zM3 11h26v2H3zM3 19h26v2H3z" fill="#fff"/><path d="M12 12h8v8h-8z" fill="currentColor"/>',
+  flag: '<path d="M6 3h3v26H6zM9 4h18l-5 6 5 6H9z" fill="#fff"/>',
+  shield: '<path d="M16 3l11 4v9c0 7-5 11-11 13C10 27 5 23 5 16V7z" fill="#fff"/>',
+  cross: '<path d="M12 4h8v8h8v8h-8v8h-8v-8H4v-8h8z" fill="#fff"/>',
+  briefcase: '<path d="M11 5h10v5h7v17H4V10h7zm3 3v2h4V8z" fill="#fff"/><path d="M4 17h24v2H4z" fill="currentColor"/>',
+  trophy: '<path d="M9 4h14v9a7 7 0 0 1-5 7v4h5v4H9v-4h5v-4a7 7 0 0 1-5-7zM3 6h5v3H6c0 3 1 4 3 5v3C5 16 3 12 3 6zM29 6h-5v3h2c0 3-1 4-3 5v3c4-1 6-5 6-11z" fill="#fff"/>',
+  track: '<rect x="3" y="8" width="26" height="16" rx="8" stroke="#fff" stroke-width="3" fill="none"/><path d="M10 15h12v2H10z" fill="#fff"/>',
+  dumbbell: '<path d="M3 11h3v10H3zM7 8h4v16H7zM11 14h10v4H11zM21 8h4v16h-4zM26 11h3v10h-3z" fill="#fff"/>',
+  tennis: '<circle cx="16" cy="16" r="12" fill="#fff"/><path d="M7 8c6 5 6 11 0 16M25 8c-6 5-6 11 0 16" stroke="currentColor" stroke-width="2" fill="none"/>',
+  wave: '<path d="M2 12c5-5 9 5 14 0s9 5 14 0M2 21c5-5 9 5 14 0s9 5 14 0" stroke="#fff" stroke-width="3" fill="none"/>',
+  tree: '<path d="M14 20h4v9h-4z" fill="#fff"/><circle cx="16" cy="12" r="9" fill="#fff"/>',
+
   dome: '<path d="M4 26h24v3H4zM6 15h20v10H6z" fill="#fff"/><path d="M8 15a8 8 0 0 1 16 0z" fill="#fff"/><rect x="15" y="3" width="2" height="5" fill="#fff"/><path d="M9 17v7M13 17v7M19 17v7M23 17v7" stroke="currentColor" stroke-width="1.6"/>',
   book: '<path d="M5 6h9a3 3 0 0 1 2 1 3 3 0 0 1 2-1h9v20h-9a2 2 0 0 0-2 1 2 2 0 0 0-2-1H5z" fill="#fff"/><path d="M16 8v18" stroke="currentColor" stroke-width="1.6"/>',
   chapel: '<path d="M16 2l3 8h-6zM11 10h10v18H11z" fill="#fff"/><path d="M6 18h20v10H6z" fill="#fff"/><path d="M16 21v7" stroke="currentColor" stroke-width="2.5"/>',
@@ -611,9 +636,9 @@ const ICONS = {
 };
 const layer = document.getElementById('markers');
 SPOTS.forEach((s, i) => {
-  const el = document.createElement('div'); el.className = 'mk';
-  el.innerHTML = `<div class="shadow" style="animation-delay:${-i * .23}s"></div><div class="bob" style="animation-delay:${-i * .23}s"><div class="coin" style="--c:${s.c};--d:${s.d};color:${s.d};animation-delay:${-i * .4}s"><svg viewBox="0 0 32 32">${ICONS[s.icon]}</svg></div></div><div class="tag"><i>#${s.no}</i>${s.name}</div>`;
-  el.addEventListener('click', () => flyTo(s.p[0], s.p[1], 170));
+  const el = document.createElement('div'); el.className = 'mk'; el.dataset.no = s.no;
+  el.innerHTML = `<div class="shadow" style="animation-delay:${-i * .23}s"></div><div class="bob" style="animation-delay:${-i * .23}s"><div class="coin" style="--c:${s.c};--d:${s.d};color:${s.d};animation-delay:${-i * .4}s"><svg viewBox="0 0 32 32">${ICONS[s.icon] || ICONS.hall}</svg></div></div><div class="tag"><i>#${s.no}</i>${s.name}</div>`;
+  el.addEventListener('click', () => { flyTo(s.p[0], s.p[1], 170); openCard(s.card); });
   layer.appendChild(el); s.el = el; s.v = new THREE.Vector3(s.p[0], s.y, s.p[1]);
 });
 
@@ -669,3 +694,6 @@ function frame() {
 }
 frame();
 const ld = document.getElementById('loading'); ld.style.opacity = 0; setTimeout(() => ld.remove(), 700);
+
+const start = SPOTS.find(s => s.no === new URLSearchParams(location.search).get('spot'));
+if (start) start.el.click();
