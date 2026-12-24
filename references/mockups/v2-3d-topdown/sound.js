@@ -121,6 +121,7 @@ export async function renderSong() {
 
 // The sound of a flat-plane V8 flat out, built one cylinder firing at a time.
 // These engines fire evenly from side to side, which is why they scream instead of rumble.
+const ENGINE_LOUDNESS = .8; // when zoomed all the way in
 const SHIFT = 1.3; // seconds into the recording when it changes gear
 export function engineSound(ctx) {
   const rate = ctx.sampleRate, b = ctx.createBuffer(1, rate * 3, rate), out = b.getChannelData(0);
@@ -146,7 +147,7 @@ export function engineSound(ctx) {
 
 // The sports car going past. The volume, pitch and speaker position all come from how far away the car
 // really is at each moment, and `peak` is how many seconds until it's closest.
-export function driveBy(ctx, out, noise, engine, { peak, miss, speed, vol, pan }) {
+export function driveBy(ctx, out, noise, engine, { peak, miss, speed, pan }) {
   const LENGTH = peak + 1.3, STEPS = 120, t = ctx.currentTime + .02;
   const curve = f => Float32Array.from({ length: STEPS }, (_, i) => f(i / (STEPS - 1) * LENGTH));
   const near = Math.max(miss, 18), distance = s => Math.hypot(near, (s - peak) * speed);
@@ -154,7 +155,7 @@ export function driveBy(ctx, out, noise, engine, { peak, miss, speed, vol, pan }
   // Sound waves bunch up in front of a moving car and stretch out behind it (the Doppler effect).
   const doppler = s => 1 / (1 + 1.2 * (speed * (s - peak) * speed / distance(s)) / 343);
   const follow = (param, f) => param.setValueCurveAtTime(curve(f), t, LENGTH);
-  const level = ctx.createGain(), side = ctx.createStereoPanner(); level.gain.value = vol; level.connect(side).connect(out);
+  const level = ctx.createGain(), side = ctx.createStereoPanner(); level.gain.value = ENGINE_LOUDNESS; level.connect(side).connect(out);
   follow(side.pan, s => Math.max(-.8, Math.min(.8, pan(s))));
   const layer = (buffer, type, hz, loud, offset) => {
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); src.buffer = buffer; f.type = type; g.gain.value = 0;
@@ -198,12 +199,14 @@ export function trafficNoise(ctx, out, kind, { vol, pan }) {
 
 // Browsers block sound until the visitor clicks or presses a key, so everything starts there.
 export function setupSound(button) {
-  let on = localStorage.getItem('sound') !== 'off', ctx, master, noise, engines;
+  let on = localStorage.getItem('sound') !== 'off', ctx, master, noise, engines, engineVolume;
   const label = () => { button.textContent = `\u266A SOUND ${on ? 'ON' : 'OFF'}`; button.setAttribute('aria-pressed', on); };
   const sync = () => ctx && (on && !document.hidden ? ctx.resume() : ctx.suspend());
   async function start() {
     if (ctx || !on) return;
-    ctx = new AudioContext(); master = ctx.createDynamicsCompressor(); master.connect(ctx.destination); noise = noiseBuffer(ctx, 2); engines = [engineSound(ctx), engineSound(ctx)]; sync();
+    ctx = new AudioContext(); master = ctx.createDynamicsCompressor(); master.connect(ctx.destination);
+    // Sports cars skip the compressor, because it evens out loud and quiet and would hide the change in volume.
+    engineVolume = ctx.createGain(); engineVolume.gain.value = 0; engineVolume.connect(ctx.destination); noise = noiseBuffer(ctx, 2); engines = [engineSound(ctx), engineSound(ctx)]; sync();
     const music = ctx.createBufferSource(), g = ctx.createGain(); music.buffer = await renderSong(); music.loop = true;
     g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(.75, ctx.currentTime + 2.5); music.connect(g).connect(master); music.start();
   }
@@ -217,7 +220,11 @@ export function setupSound(button) {
     // Both of these return true if the sound played.
     sportsCar(options) {
       if (!ctx || ctx.state !== 'running') return false;
-      driveBy(ctx, master, noise, engines[(Math.random() * engines.length) | 0], options); return true;
+      driveBy(ctx, engineVolume, noise, engines[(Math.random() * engines.length) | 0], options); return true;
+    },
+    // From 0 to 1. Changing it also changes a car that's already going past.
+    setEngineVolume(v) {
+      if (ctx) engineVolume.gain.setTargetAtTime(Math.max(0, Math.min(1, v)), ctx.currentTime, .05);
     },
     traffic(kind, options) {
       if (!ctx || ctx.state !== 'running') return false;

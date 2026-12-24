@@ -430,7 +430,8 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
 
 // ---------- cars ----------
 const sound = setupSound(document.getElementById('sound'));
-const SOUND_HEIGHT = 150; // cars can only be heard when zoomed in closer than this
+const SOUND_HEIGHT = 150; // honks and stereos can only be heard when zoomed in closer than this
+const ENGINE_HEIGHT = 220; // sports cars start to be heard here, and get steadily louder all the way in
 {
   const CAR_COLS = [0x4a4a4c, 0x5a5856, 0xa8a49a, 0x8f8c86, 0x7d8084, 0x4a5468, 0x6e4038, 0x8f8270, 0x515c4c, 0x9b968c];
   const body = new THREE.BoxGeometry(1.9, .9, 4.4); body.translate(0, .65, 0);
@@ -464,6 +465,27 @@ const SOUND_HEIGHT = 150; // cars can only be heard when zoomed in closer than t
   const [mb, mc] = mk(N);
   movers.forEach((m, i) => mb.setColorAt(i, cc.setHex(CAR_COLS[(rnd() * CAR_COLS.length) | 0])));
   const NOISES = ['honk', 'stereo', 'beep beep', 'stereo', 'squeak'];
+  // Music notes that hop around a car while its stereo is thumping.
+  const NOTE_TIME = 4.2, HOP = .34; // seconds: how long the stereo plays, and one beat of it
+  const notes = ['#f0d27a', '#e8a59a', '#a9c0e6', '#f3ead6', '#b9d49a', '#d9b3dd'].map((color, k) => {
+    const map = tex(128, g => {
+      const draw = (c, d) => { g.fillStyle = c; for (const [x, y, w, h] of k % 2 ? [[6, 20, 8, 6], [18, 17, 8, 6], [12, 6, 3, 16], [23, 4, 3, 15], [12, 4, 14, 5]] : [[8, 20, 9, 7], [14, 4, 3, 18], [17, 5, 5, 4], [20, 8, 4, 5]]) g.fillRect(x - d, y - d, w + d * 2, h + d * 2); };
+      draw('#2b2d35', 2); draw(color, 0);
+    });
+    map.repeat.set(1, 1);
+    const note = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, toneMapped: false })); note.visible = false; note.renderOrder = 5; scene.add(note); return note;
+  });
+  let thumper = null; // the car with the loud stereo: { i, start }
+  function bounceNotes(x, z, now) {
+    const t = (now - thumper.start) / 1000, size = view.h * .03;
+    if (t > NOTE_TIME) { notes.forEach(n => { n.visible = false; }); thumper = null; return; }
+    notes.forEach((n, k) => {
+      const angle = k / notes.length * Math.PI * 2 + t * .5, hop = Math.abs(Math.sin((t / HOP + k % 2) * Math.PI / 2)), out = 3 + size * .5 + hop * size * .6;
+      n.position.set(x + Math.cos(angle) * out, 6, z + Math.sin(angle) * out - hop * size * .4);
+      n.scale.setScalar(size * (.85 + hop * .3)); n.material.rotation = Math.sin(t * 6 + k) * .25;
+      n.material.opacity = Math.min(1, t / .4, (NOTE_TIME - t) / .8); n.visible = true;
+    });
+  }
   let upNext = []; // like a shuffled deck, so every noise gets its turn
   let last = performance.now(), quiet = 5;
   tickers.push(() => {
@@ -479,12 +501,14 @@ const SOUND_HEIGHT = 150; // cars can only be heard when zoomed in closer than t
       const x = p[k - 1][0] + dx * t - fz * m.lane, z = p[k - 1][1] + dz * t + fx * m.lane;
       o.position.set(x, 0, z); o.rotation.set(0, Math.atan2(fx, fz), 0); o.updateMatrix();
       mb.setMatrixAt(i, o.matrix); mc.setMatrixAt(i, o.matrix);
-      if (listening && Math.abs(x - view.x) < half * camera.aspect && Math.abs(z - view.z) < half) close.push((x - view.x) / (half * camera.aspect));
+      if (listening && Math.abs(x - view.x) < half * camera.aspect && Math.abs(z - view.z) < half) close.push({ i, pan: (x - view.x) / (half * camera.aspect) * .8 });
+      if (thumper?.i === i) bounceNotes(x, z, now);
     });
     if (close.length) { // one of the cars on screen makes a noise now and then
-      const pan = close[(Math.random() * close.length) | 0] * .8;
+      const { i, pan } = close[(Math.random() * close.length) | 0];
       if (!upNext.length) upNext = [...NOISES];
-      sound.traffic(upNext.splice((Math.random() * upNext.length) | 0, 1)[0], { pan, vol: 1 - .4 * view.h / SOUND_HEIGHT });
+      const noise = upNext.splice((Math.random() * upNext.length) | 0, 1)[0], played = sound.traffic(noise, { pan, vol: 1 - .4 * view.h / SOUND_HEIGHT });
+      if (played && noise === 'stereo') thumper = { i, start: now };
       quiet = 7 + Math.random() * 11;
     }
     mb.instanceMatrix.needsUpdate = mc.instanceMatrix.needsUpdate = true;
@@ -560,6 +584,7 @@ function addSportsCar(lanes) {
   let run = null, wait = 4, last = performance.now();
   tickers.push(() => {
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+    sound.setEngineVolume((ENGINE_HEIGHT - view.h) / (ENGINE_HEIGHT - MIN_HEIGHT)); // a straight line from 0 to 1
     if (!run) {
       if (view.h > SHOW_HEIGHT || (wait -= dt) > 0) return;
       run = findRoute(); wait = run ? 10 + Math.random() * 12 : 2;
@@ -576,10 +601,10 @@ function addSportsCar(lanes) {
     car.position.set(x, 0, z); car.rotation.y = Math.atan2(fx, fz); car.visible = true;
     const visible = onScreen([x, z], 30); run.seen ||= visible;
     if (run.seen && !visible) { run = null; car.visible = false; return; }
-    if (run.heard || view.h > SOUND_HEIGHT) return;
+    if (run.heard) return;
     const rx = view.x - x, rz = view.z - z, peak = (rx * fx + rz * fz) / v, miss = Math.abs(rx * fz - rz * fx), half = view.h * fovT;
     if (peak < .15 || peak > 1) return;
-    run.heard = sound.sportsCar({ peak, miss, speed: v, vol: 1 - .4 * view.h / SOUND_HEIGHT, pan: s => (x + fx * v * s - view.x) / (half * camera.aspect) });
+    run.heard = sound.sportsCar({ peak, miss, speed: v, pan: s => (x + fx * v * s - view.x) / (half * camera.aspect) });
   });
 }
 
