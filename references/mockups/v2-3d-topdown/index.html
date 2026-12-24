@@ -17,6 +17,8 @@
   .pills { display: flex; gap: 12px; }
   .pill { font-family: 'Arial Black', Impact, sans-serif; color: #fff; font-size: 14px; padding: 8px 16px; border-radius: 20px; border: 2px solid #c9d3ee;
     background: linear-gradient(#4a63c4, #22337a 55%, #1a2860); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), 0 3px 0 #0a0f22; text-shadow: 2px 2px 0 #0a0f22; }
+  button.pill { cursor: pointer; }
+  .pill[aria-pressed="false"] { filter: grayscale(.8) brightness(.75); }
   .pill b { color: #ffd84a; }
   .hint { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 50; font-family: 'Arial Black', Impact, sans-serif; font-size: 13px; color: #fff;
     background: rgba(10,15,34,.85); border: 2px solid #c9d3ee; padding: 8px 18px; border-radius: 6px; text-shadow: 1px 1px 0 #000; white-space: nowrap; }
@@ -53,7 +55,7 @@
 <div id="markers"></div>
 <div class="hud-top">
   <div class="logo">SMU<small>CAMPUS EXPLORER</small></div>
-  <div class="pills"><div class="pill">&#9670; SPOTS <b>8</b> / 40</div><div class="pill">&#9728; 53&deg; DALLAS</div></div>
+  <div class="pills"><button class="pill" id="sound" type="button">SOUND</button><div class="pill">&#9670; SPOTS <b>8</b> / 40</div><div class="pill">&#9728; 53&deg; DALLAS</div></div>
 </div>
 <div class="compass">N</div>
 <div class="hint">DRAG TO MOVE &nbsp;&#9670;&nbsp; SCROLL TO ZOOM &nbsp;&#9670;&nbsp; CLICK A SPOT</div>

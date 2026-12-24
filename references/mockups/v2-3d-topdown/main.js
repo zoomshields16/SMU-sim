@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { setupSound } from './sound.js';
 
 const data = await (await fetch('data.json')).json();
 
@@ -421,6 +422,8 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
 }
 
 // ---------- cars ----------
+const sound = setupSound(document.getElementById('sound'));
+const SOUND_HEIGHT = 150; // cars can only be heard when zoomed in closer than this
 {
   const CAR_COLS = [0x4a4a4c, 0x5a5856, 0xa8a49a, 0x8f8c86, 0x7d8084, 0x4a5468, 0x6e4038, 0x8f8270, 0x515c4c, 0x9b968c];
   const body = new THREE.BoxGeometry(1.9, .9, 4.4); body.translate(0, .65, 0);
@@ -453,9 +456,12 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
   for (let i = 0; i < N; i++) { const l = pick(); movers.push({ l, s: rnd() * l.len, dir: rnd() < .5 ? 1 : -1, v: (l.fast ? 22 : 9) * (.75 + rnd() * .5), lane: l.fast ? (rnd() < .5 ? 2 : 5.5) : l.w * .25 }); }
   const [mb, mc] = mk(N);
   movers.forEach((m, i) => mb.setColorAt(i, cc.setHex(CAR_COLS[(rnd() * CAR_COLS.length) | 0])));
-  let last = performance.now();
+  const NOISES = ['honk', 'stereo', 'beep beep', 'stereo', 'squeak'];
+  let upNext = []; // like a shuffled deck, so every noise gets its turn
+  let last = performance.now(), quiet = 5;
   tickers.push(() => {
     const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+    const half = view.h * fovT, listening = view.h < SOUND_HEIGHT && (quiet -= dt) < 0, close = [];
     movers.forEach((m, i) => {
       m.s += m.v * dt * m.dir;
       if (m.s > m.l.len || m.s < 0) { m.dir *= -1; m.s = Math.max(0, Math.min(m.l.len, m.s)); }
@@ -466,8 +472,107 @@ const centerOf = b => { let x = 0, z = 0; b.p.forEach(q => { x += q[0]; z += q[1
       const x = p[k - 1][0] + dx * t - fz * m.lane, z = p[k - 1][1] + dz * t + fx * m.lane;
       o.position.set(x, 0, z); o.rotation.set(0, Math.atan2(fx, fz), 0); o.updateMatrix();
       mb.setMatrixAt(i, o.matrix); mc.setMatrixAt(i, o.matrix);
+      if (listening && Math.abs(x - view.x) < half * camera.aspect && Math.abs(z - view.z) < half) close.push((x - view.x) / (half * camera.aspect));
     });
+    if (close.length) { // one of the cars on screen makes a noise now and then
+      const pan = close[(Math.random() * close.length) | 0] * .8;
+      if (!upNext.length) upNext = [...NOISES];
+      sound.traffic(upNext.splice((Math.random() * upNext.length) | 0, 1)[0], { pan, vol: 1 - .4 * view.h / SOUND_HEIGHT });
+      quiet = 7 + Math.random() * 11;
+    }
     mb.instanceMatrix.needsUpdate = mc.instanceMatrix.needsUpdate = true;
+  });
+  addSportsCar(lanes);
+}
+
+// ---------- the sports car ----------
+// Every so often a red or yellow car races through whatever part of the map is on screen.
+function addSportsCar(lanes) {
+  const SHOW_HEIGHT = 400, COLORS = [0xe0241b, 0xffc414];
+  const paint = new THREE.MeshStandardMaterial({ roughness: .25, metalness: .2 }), glass = solid(0x14181d, { roughness: .2 });
+  const car = new THREE.Group(); car.visible = false; scene.add(car);
+  const part = (w, h, l, y, z, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); m.position.set(0, y, z); m.castShadow = true; car.add(m); };
+  part(2.1, .6, 4.7, .55, 0, paint); part(1.6, .45, 1.9, 1.05, -.3, glass); part(1.5, .06, 1, 1.3, -.4, paint); part(2.1, .08, .5, 1.25, -2.2, paint);
+  const fade = document.createElement('canvas'); fade.width = 1; fade.height = 32;
+  const g = fade.getContext('2d'), grad = g.createLinearGradient(0, 0, 0, 32); grad.addColorStop(0, 'rgba(255,255,255,.75)'); grad.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = grad; g.fillRect(0, 0, 1, 32);
+  const streak = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(fade), transparent: true, depthWrite: false });
+  for (const x of [-.8, .8]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.35, 15), streak); m.rotation.x = -Math.PI / 2; m.rotation.z = Math.PI; m.position.set(x, .5, -9.8); m.scale.y = -1; car.add(m); }
+
+  // The map stores a street as many short pieces. Find where they meet, so the car can carry on from one to the next.
+  const key = p => `${Math.round(p[0] * 2)},${Math.round(p[1] * 2)}`, junctions = new Map();
+  for (const l of lanes) l.p.forEach((p, i) => { const k = key(p); if (!junctions.has(k)) junctions.set(k, []); junctions.get(k).push([l, i]); });
+  const heading = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+  function extend(path, used, distance) {
+    while (distance > 0) {
+      const end = path.at(-1), h = heading(path.at(-2), end); let best, straightest = -.2; // go as straight as possible, and turn if we must
+      for (const [l, i] of junctions.get(key(end))) {
+        if (used.has(l)) continue;
+        for (const p of [l.p.slice(i), l.p.slice(0, i + 1).reverse()]) {
+          if (p.length < 2) continue;
+          const n = heading(p[0], p[1]), straight = h[0] * n[0] + h[1] * n[1];
+          if (straight > straightest) { straightest = straight; best = { l, p }; }
+        }
+      }
+      if (!best) return;
+      used.add(best.l); path.push(...best.p.slice(1));
+      for (let i = 1; i < best.p.length; i++) distance -= Math.hypot(best.p[i][0] - best.p[i - 1][0], best.p[i][1] - best.p[i - 1][1]);
+    }
+  }
+  // Swap each sharp corner for a short curve, so the car steers around it.
+  function roundCorners(path) {
+    const out = [path[0]], corners = [];
+    for (let i = 1; i < path.length - 1; i++) {
+      const [a, b, c] = [path[i - 1], path[i], path[i + 1]], h = heading(a, b), n = heading(b, c);
+      if (h[0] * n[0] + h[1] * n[1] > .9) { out.push(b); continue; }
+      const cut = Math.min(9, Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
+      for (let k = 0; k <= 8; k++) { const t = k / 8, u = -cut * (1 - t) ** 2, w = cut * t ** 2; out.push([b[0] + h[0] * u + n[0] * w, b[1] + h[1] * u + n[1] * w]); }
+      corners.push(out.length - 5);
+    }
+    return { path: [...out, path.at(-1)], corners };
+  }
+  const onScreen = (p, extra) => { const half = view.h * fovT; return Math.abs(p[0] - view.x) < half * camera.aspect + extra && Math.abs(p[1] - view.z) < half + extra; };
+  function findRoute() {
+    const near = lanes.filter(l => l.p.some((b, i) => { // any street with a point well inside the screen
+      if (!i) return onScreen(b, -10);
+      const a = l.p[i - 1], n = Math.ceil((l.cum[i] - l.cum[i - 1]) / 15);
+      for (let k = 1; k <= n; k++) if (onScreen([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], -10)) return true;
+    }));
+    for (let i = 0; i < 12 && near.length; i++) {
+      const l = near[(Math.random() * near.length) | 0], used = new Set([l]), reach = view.h * fovT * camera.aspect * 2 + 120;
+      const line = Math.random() < .5 ? [...l.p] : [...l.p].reverse();
+      extend(line, used, reach); line.reverse(); extend(line, used, reach); // now runs both ways from where we started
+      const { path, corners } = roundCorners(line);
+      if (onScreen(path[0], 20) || onScreen(path.at(-1), 20)) continue; // don't let it pop in or vanish in plain sight
+      const cum = [0]; for (let k = 1; k < path.length; k++) cum.push(cum[k - 1] + Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]));
+      let start = 0; while (start < path.length - 2 && !onScreen(path[start + 1], 60)) start++; // skip the part nobody would see
+      const top = l.fast ? 90 : 62;
+      return { path, cum, corners: corners.map(k => cum[k]), s: cum[start], v: top, top, lane: l.fast ? 3.75 : .3, heard: false, seen: false };
+    }
+  }
+
+  let run = null, wait = 4, last = performance.now();
+  tickers.push(() => {
+    const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (!run) {
+      if (view.h > SHOW_HEIGHT || (wait -= dt) > 0) return;
+      run = findRoute(); wait = run ? 10 + Math.random() * 12 : 2;
+      if (run) paint.color.setHex(COLORS[(Math.random() * COLORS.length) | 0]);
+      return;
+    }
+    const slow = run.corners.some(c => c - run.s < 34 && run.s - c < 6); // brake into corners, then speed off again
+    run.v += THREE.MathUtils.clamp((slow ? 20 : run.top) - run.v, -120 * dt, 50 * dt);
+    run.s += run.v * dt; const { path, cum, v } = run;
+    if (run.s >= cum.at(-1)) { run = null; car.visible = false; return; }
+    let k = 1; while (cum[k] < run.s) k++;
+    const [fx, fz] = heading(path[k - 1], path[k]), t = run.s - cum[k - 1];
+    const x = path[k - 1][0] + fx * t - fz * run.lane, z = path[k - 1][1] + fz * t + fx * run.lane;
+    car.position.set(x, 0, z); car.rotation.y = Math.atan2(fx, fz); car.visible = true;
+    const visible = onScreen([x, z], 30); run.seen ||= visible;
+    if (run.seen && !visible) { run = null; car.visible = false; return; }
+    if (run.heard || view.h > SOUND_HEIGHT) return;
+    const rx = view.x - x, rz = view.z - z, peak = (rx * fx + rz * fz) / v, miss = Math.abs(rx * fz - rz * fx), half = view.h * fovT;
+    if (peak < .15 || peak > 1) return;
+    run.heard = sound.sportsCar({ peak, miss, speed: v, vol: 1 - .4 * view.h / SOUND_HEIGHT, pan: s => (x + fx * v * s - view.x) / (half * camera.aspect) });
   });
 }
 
