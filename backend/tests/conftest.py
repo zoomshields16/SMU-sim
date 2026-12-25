@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
@@ -12,6 +13,9 @@ from sqlalchemy.orm import Session
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "mysql+pymysql://smusim:smusim@127.0.0.1:3306/smusim_test"
 )
+# Set before the app is imported, so a test can never reach the real database.
+os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+os.environ["ALLOWED_ORIGINS"] = "http://localhost:8765, https://example.com"
 
 
 @pytest.fixture(scope="session")
@@ -42,3 +46,14 @@ def session(engine: Engine) -> Iterator[Session]:
         with Session(connection, join_transaction_mode="create_savepoint") as session:
             yield session
         transaction.rollback()
+
+
+@pytest.fixture
+def client(session: Session) -> Iterator[TestClient]:
+    """Calls the API using the test's own session, so it sees rows the test has added."""
+    from app.db import get_session
+    from app.main import app
+
+    app.dependency_overrides[get_session] = lambda: session
+    yield TestClient(app)
+    app.dependency_overrides.clear()
