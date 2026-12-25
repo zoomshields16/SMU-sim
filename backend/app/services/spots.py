@@ -37,7 +37,10 @@ def list_spots(session: Session) -> list[SpotSummary]:
         .where(Spot.active)
         .order_by(Spot.number)
     )
-    return [SpotSummary(**_summary(spot, average, total)) for spot, average, total in rows]
+    return [
+        SpotSummary(**_summary(spot, _rounded(average), total or 0))
+        for spot, average, total in rows
+    ]
 
 
 def get_spot(session: Session, number: str, visitor_id: str | None) -> SpotDetail | None:
@@ -45,9 +48,7 @@ def get_spot(session: Session, number: str, visitor_id: str | None) -> SpotDetai
     if spot is None:
         return None
 
-    average, total = session.execute(
-        select(func.avg(Rating.stars), func.count()).where(Rating.spot_id == spot.id)
-    ).one()
+    average, total = rating_summary(session, spot.id)
     visit_count = session.scalar(select(func.count()).where(Visit.spot_id == spot.id))
     encounters = session.scalars(
         select(Encounter).where(Encounter.spot_id == spot.id).order_by(Encounter.id)
@@ -69,7 +70,19 @@ def get_spot(session: Session, number: str, visitor_id: str | None) -> SpotDetai
     )
 
 
-def _summary(spot: Spot, average: Decimal | None, total: int | None) -> dict:
+def rating_summary(session: Session, spot_id: int) -> tuple[float | None, int]:
+    """A spot's average rating and how many people rated it."""
+    average, total = session.execute(
+        select(func.avg(Rating.stars), func.count()).where(Rating.spot_id == spot_id)
+    ).one()
+    return _rounded(average), total
+
+
+def _rounded(average: Decimal | None) -> float | None:
+    return None if average is None else round(float(average), 2)
+
+
+def _summary(spot: Spot, average: float | None, total: int) -> dict:
     """The fields that the list and the full card share."""
     return {
         "number": spot.number,
@@ -78,6 +91,6 @@ def _summary(spot: Spot, average: Decimal | None, total: int | None) -> dict:
         "icon": spot.icon,
         "latitude": spot.latitude,
         "longitude": spot.longitude,
-        "average_rating": None if average is None else round(average, 2),
-        "rating_count": total or 0,
+        "average_rating": average,
+        "rating_count": total,
     }

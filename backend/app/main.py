@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import get_settings
-from app.routes import health, spots
+from app.routes import health, spots, visitors
 
 logger = logging.getLogger(__name__)
 
@@ -16,7 +16,7 @@ app = FastAPI(title="SMU-sim API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().origins,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["X-Visitor-Id"],
 )
 
@@ -30,3 +30,4 @@ def database_error(request: Request, error: SQLAlchemyError) -> JSONResponse:
 
 app.include_router(health.router, prefix="/api")
 app.include_router(spots.router, prefix="/api")
+app.include_router(visitors.router, prefix="/api")

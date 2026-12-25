@@ -1,5 +1,4 @@
 from datetime import date
-from decimal import Decimal
 from uuid import uuid4
 
 import pytest
@@ -8,18 +7,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.models import Category, Encounter, Fact, Rating, Spot, Visit, Visitor
-
-
-def make_spot(number: str, category: Category, **fields) -> Spot:
-    values = {
-        "name": f"Spot {number}",
-        "tagline": "A test spot",
-        "description": "Only used in tests.",
-        "latitude": Decimal("32.842000"),
-        "longitude": Decimal("-96.783000"),
-        "icon": "dome",
-    }
-    return Spot(number=number, category=category, **values | fields)
+from tests.helpers import make_spot
 
 
 @pytest.fixture

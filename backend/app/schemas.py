@@ -1,6 +1,6 @@
-"""The JSON the API sends back."""
+"""The JSON the API accepts and sends back."""
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ReadModel(BaseModel):
@@ -46,3 +46,14 @@ class SpotDetail(SpotSummary):
     encounters: list[EncounterOut]
     visit_count: int
     my_rating: int | None
+
+
+class RatingIn(BaseModel):
+    # strict turns away "5", 5.0 and true, which would otherwise be turned into numbers.
+    stars: int = Field(ge=1, le=5, strict=True)
+
+
+class RatingResult(BaseModel):
+    average_rating: float
+    rating_count: int
+    my_rating: int
