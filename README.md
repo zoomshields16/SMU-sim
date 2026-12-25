@@ -26,7 +26,7 @@ Then, each time (with the environment active):
     docker compose up -d --wait
     alembic upgrade head
     python -m app.load_spots
-    uvicorn app.main:app
+    uvicorn app.main:app --no-proxy-headers
 
 The API's own page is at http://127.0.0.1:8000/docs. Without the API, the map still works,
 just with no visits or ratings.

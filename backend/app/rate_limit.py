@@ -4,7 +4,9 @@ The counts live in memory, so an IP address is never saved or logged. That only 
 with one copy of the API running. With more, they'd need somewhere shared, like Redis.
 """
 
+import logging
 from collections import deque
+from functools import lru_cache
 from ipaddress import IPv6Address, ip_address, ip_network
 from math import ceil
 from threading import Lock
@@ -13,6 +15,8 @@ from time import monotonic
 from fastapi import HTTPException, Request
 
 from app.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 HOUR = 3600
 
@@ -55,8 +59,21 @@ class RateLimit:
 def client_ip(request: Request) -> str:
     """The visitor's IP. Behind a proxy it's in a header, which only the proxy can be trusted on."""
     header = get_settings().trusted_proxy_header
-    value = request.headers.get(header) if header else None
-    return value or (request.client.host if request.client else "unknown")
+    if header:
+        # The header can be there more than once, so join them all and keep the order.
+        value = ",".join(request.headers.getlist(header))
+        if value:
+            return value
+        warn_about_proxy(f"TRUSTED_PROXY_HEADER is {header}, but requests don't have it")
+    elif "x-forwarded-for" in request.headers:
+        warn_about_proxy("Requests come through a proxy, but TRUSTED_PROXY_HEADER isn't set")
+    return request.client.host if request.client else "unknown"
+
+
+@lru_cache
+def warn_about_proxy(problem: str) -> None:
+    """Log each problem once. Until it's fixed, all visitors may share one limit."""
+    logger.warning("%s. All visitors may be sharing one hourly limit.", problem)
 
 
 def connection_key(value: str) -> str:

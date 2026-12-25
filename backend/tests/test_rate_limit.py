@@ -106,6 +106,44 @@ def test_behind_a_proxy_each_real_ip_has_its_own_limit(
     assert rate(client, X_Real_IP="203.0.113.2").status_code == 200
 
 
+def test_a_second_copy_of_the_proxy_header_does_not_dodge_the_limit(
+    client: TestClient, spot: None, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(get_settings(), "trusted_proxy_header", "X-Forwarded-For")
+
+    def rate_as(fake_ip: str) -> int:
+        # The visitor's own header comes first, and the proxy adds the real one after it.
+        headers = [
+            ("X-Visitor-Id", str(uuid4())),
+            ("X-Forwarded-For", fake_ip),
+            ("X-Forwarded-For", "203.0.113.1"),
+        ]
+        return client.put("/api/spots/906/rating", json={"stars": 1}, headers=headers).status_code
+
+    codes = [rate_as(f"198.51.100.{n}") for n in range(31)]
+
+    assert codes[-1] == 429
+
+
+@pytest.mark.parametrize(
+    ("setting", "headers"),
+    [("X-Real-IP", {}), ("", {"X_Forwarded_For": "203.0.113.1"})],
+)
+def test_a_wrong_proxy_setting_is_logged_once_without_any_ip(
+    client: TestClient, spot: None, monkeypatch, caplog, setting: str, headers: dict
+):
+    monkeypatch.setattr(get_settings(), "trusted_proxy_header", setting)
+    rate_limit.warn_about_proxy.cache_clear()
+
+    rate(client, **headers)
+    rate(client, **headers)
+
+    messages = [r.getMessage() for r in caplog.records if r.name == "app.rate_limit"]
+    assert len(messages) == 1
+    assert "TRUSTED_PROXY_HEADER" in messages[0]
+    assert "203.0.113.1" not in messages[0]
+
+
 @pytest.mark.parametrize(
     ("value", "key"),
     [
