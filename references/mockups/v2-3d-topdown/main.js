@@ -1,4 +1,5 @@
 import * as THREE from './vendor/three.module.min.js';
+import { getSpots } from './api.js';
 import { openCard } from './card.js';
 import { setupSound } from './sound.js';
 import { PLAZA, buildCampus, fixData } from './campus.js';
@@ -622,9 +623,9 @@ const CATEGORY_COLORS = {
 };
 // Turns latitude and longitude into map meters, the same way fetch_map_data.py does.
 const toMap = s => [(s.longitude + 96.7830) * Math.cos(THREE.MathUtils.degToRad(32.8420)) * 111320, -(s.latitude - 32.8420) * 110540];
-const SPOTS = (await (await fetch('spots.json')).json()).map(s => {
+const SPOTS = (await getSpots()).map(s => {
   const [c, d] = CATEGORY_COLORS[s.category.slug];
-  return { card: s, name: s.name, no: s.number, icon: s.icon, p: toMap(s), y: 18, c, d };
+  return { name: s.name, no: s.number, icon: s.icon, p: toMap(s), y: 18, c, d };
 });
 document.getElementById('spot-count').textContent = SPOTS.length;
 const ICONS = {
@@ -663,7 +664,7 @@ const layer = document.getElementById('markers');
 SPOTS.forEach((s, i) => {
   const el = document.createElement('div'); el.className = 'mk'; el.dataset.no = s.no;
   el.innerHTML = `<div class="shadow" style="animation-delay:${-i * .23}s"></div><div class="bob" style="animation-delay:${-i * .23}s"><div class="coin" style="--c:${s.c};--d:${s.d};color:${s.d};animation-delay:${-i * .4}s"><svg viewBox="0 0 32 32">${ICONS[s.icon] || ICONS.hall}</svg></div></div><div class="tag"><i>#${s.no}</i>${s.name}</div>`;
-  el.addEventListener('click', () => { flyTo(s.p[0], s.p[1], 170); openCard(s.card); });
+  el.addEventListener('click', () => { flyTo(s.p[0], s.p[1], 170); openCard(s.no); });
   layer.appendChild(el); s.el = el; s.v = new THREE.Vector3(s.p[0], s.y, s.p[1]);
 });
 

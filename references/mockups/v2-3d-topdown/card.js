@@ -1,4 +1,6 @@
 // The card that flies out of a badge when you click it.
+import { rateSpot, visitSpot } from './api.js';
+
 const card = document.createElement('div'); card.id = 'card'; document.body.appendChild(card);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,7 +38,7 @@ function popTimmy(delay) {
   timmy.animate([{ transform: 'translate(90px, 70px) scale(.1) rotate(50deg)', opacity: 0 }, { transform: 'translate(60px, 40px) scale(.4) rotate(30deg)', opacity: 1, offset: .15 }, { transform: 'translate(-14px, -26px) scale(1.25) rotate(-14deg)', offset: .5, easing: 'ease-in' }, { transform: 'translate(0, 4px) scale(1.12, .84)', offset: .72 }, { transform: 'translate(0, -8px) scale(.96, 1.06)', offset: .86 }, { transform: 'none' }], { duration: 850, delay, fill: 'backwards', easing: 'ease-out' });
 }
 addEventListener('resize', () => { if (timmy.classList.contains('out')) { timmy.style.left = card.offsetLeft - 88 + 'px'; } });
-let current, moving;
+let current, moving, asked = 0;
 // How far the card has to move and shrink to sit exactly on its badge.
 function atBadge(no) {
   const b = document.querySelector(`.mk[data-no='${no}'] .coin`)?.getBoundingClientRect();
@@ -62,6 +64,7 @@ function dealCard(no, rare) {
   card.querySelector('.rare')?.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 450, delay: time, fill: 'backwards' });
 }
 function closeCard() {
+  asked++; // forget a card that's still loading
   if (!card.classList.contains('open')) return;
   timmy.classList.remove('out'); const done = () => card.classList.remove('open');
   moving?.cancel(); if (calm) return done();
@@ -75,8 +78,37 @@ function popBadge(no) {
   ring.animate([{ transform: 'scale(.6)', opacity: .9 }, { transform: 'scale(2.6)', opacity: 0 }], { duration: 520, easing: 'ease-out' }).onfinish = () => ring.remove();
 }
 
-export function openCard(d) {
-  const no = d.number; popBadge(no);
+// Five stars to click, and the average under them.
+function ratingRow(d) {
+  const row = el('div', '', 'rate'), stars = el('div', '', 'stars'), note = el('div', '', 'note'); note.setAttribute('role', 'status');
+  const buttons = [1, 2, 3, 4, 5].map(n => { const b = el('button', '\u2605'); b.type = 'button'; b.setAttribute('aria-label', `${n} star${n > 1 ? 's' : ''}`); b.onclick = () => rate(n); return b; });
+  const light = n => buttons.forEach((b, i) => b.classList.toggle('on', i < n));
+  const show = () => {
+    light(d.my_rating); buttons.forEach((b, i) => b.setAttribute('aria-pressed', i + 1 === d.my_rating));
+    note.textContent = d.rating_count ? `${d.average_rating.toFixed(1)} from ${d.rating_count} rating${d.rating_count > 1 ? 's' : ''}` : 'No ratings yet. Be the first!';
+  };
+  async function rate(n) {
+    buttons.forEach(b => b.disabled = true);
+    try {
+      Object.assign(d, await rateSpot(d.number, n)); show();
+      if (!calm) buttons.slice(0, n).forEach((b, i) => b.animate([{ transform: 'none' }, { transform: 'scale(1.5) rotate(-12deg)' }, { transform: 'none' }], { duration: 300, delay: i * 60 }));
+    } catch (error) { show(); note.textContent = error.status === 429 ? 'That\u2019s a lot of ratings! Try again later.' : 'Couldn\u2019t save your rating. Try again.'; }
+    buttons.forEach(b => b.disabled = false);
+  }
+  buttons.forEach((b, i) => b.onpointerenter = () => { if (!b.disabled) light(i + 1); }); stars.onpointerleave = () => light(d.my_rating);
+  stars.append(...buttons); row.append(el('h3', 'Your rating'), stars, note); show();
+  return row;
+}
+
+export async function openCard(no) {
+  popBadge(no); const ask = ++asked;
+  const mark = document.querySelector(`.mk[data-no='${no}']`); mark?.classList.add('loading');
+  const d = await visitSpot(no); mark?.classList.remove('loading');
+  if (ask === asked) showCard(d); // unless another card was clicked in the meantime
+}
+
+function showCard(d) {
+  const no = d.number, live = 'visit_count' in d; // spots.json has no visits or ratings
   card.replaceChildren(); card.scrollTop = 0;
   const box = el('div', '', 'in'), top = el('div', '', 'top'), x = el('button', 'X', 'x');
   x.onclick = closeCard; x.setAttribute('aria-label', 'Close');
@@ -86,8 +118,8 @@ export function openCard(d) {
   const pic = el('div', '', 'art'); pic.append(d.number === '006' ? shugsArt() : badge(d.number)); box.append(pic);
   if (rare) { const b = el('div', '', 'rare'); b.append(el('b', `You found ${rare.name}!`), el('span', rare.text)); box.append(b); }
   box.append(el('span', d.category.name, 'type'), el('div', d.tagline, 'tag2'), el('p', d.description));
-  const dl = el('dl'); for (const [k, v] of [['Founded', d.founded], ['Best time', d.best_time], ['Address', d.address], ['Rating', 'No ratings yet']]) if (v) dl.append(el('dt', k), el('dd', String(v)));
-  box.append(dl, el('h3', 'Fun facts')); const ul = el('ul'); d.facts.forEach(f => ul.append(el('li', f))); box.append(ul);
+  const dl = el('dl'); for (const [k, v] of [['Founded', d.founded], ['Best time', d.best_time], ['Address', d.address], ['Visits', live && d.visit_count.toLocaleString()]]) if (v) dl.append(el('dt', k), el('dd', String(v)));
+  box.append(dl); if (live) box.append(ratingRow(d)); if (d.facts.length) box.append(el('h3', 'Fun facts')); const ul = el('ul'); d.facts.forEach(f => ul.append(el('li', f))); box.append(ul);
   const n = d.encounters.filter(e => found().includes(e.slug)).length;
   if (d.encounters.length) box.append(el('div', `Rare finds: ${n} of ${d.encounters.length}`, 'found'));
   dealCard(no, rare);

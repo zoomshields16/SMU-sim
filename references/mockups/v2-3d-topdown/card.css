@@ -38,3 +38,13 @@
 @keyframes peck { 0%,60%,100% { transform:none; } 66%,78% { transform:rotate(9deg); } 72%,84% { transform:rotate(-3deg); } 92% { transform:translateY(-7px); } }
 @keyframes coo { 0%,45%,100% { opacity:0; } 5%,38% { opacity:1; } }
 @media (prefers-reduced-motion:reduce) { #timmy canvas,#timmy span { animation:none; } }
+
+#card .rate { display:grid; grid-template-columns:1fr auto; align-items:center; gap:0 8px; margin:0 0 9px; padding:7px 8px; background:#d6c8aa; border:1px solid #a78f69; }
+#card .rate h3 { margin:0; } #card .stars { display:flex; }
+#card .stars button { width:27px; height:27px; padding:0; border:0; background:none; cursor:pointer; font:23px/1 Arial,sans-serif; color:#a99a7c; text-shadow:0 1px 0 #f3ead6; }
+#card .stars button.on { color:#c08a2c; text-shadow:0 1px 0 #6b4a14; }
+#card .stars button:disabled { cursor:default; }
+#card .stars button:focus-visible { outline:2px solid #4f5c78; border-radius:4px; }
+#card .rate .note { grid-column:1/-1; font-size:12px; color:#5b4a37; }
+
+.mk.loading .coin { animation:spin 1s .4s linear infinite; }
