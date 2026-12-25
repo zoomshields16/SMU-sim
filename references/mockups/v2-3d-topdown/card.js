@@ -102,7 +102,8 @@ function ratingRow(d) {
 
 export async function openCard(no) {
   popBadge(no); const ask = ++asked;
-  const d = await visitSpot(no);
+  const mark = document.querySelector(`.mk[data-no='${no}']`); mark?.classList.add('loading');
+  const d = await visitSpot(no); mark?.classList.remove('loading');
   if (ask === asked) showCard(d); // unless another card was clicked in the meantime
 }
 
@@ -118,7 +119,7 @@ function showCard(d) {
   if (rare) { const b = el('div', '', 'rare'); b.append(el('b', `You found ${rare.name}!`), el('span', rare.text)); box.append(b); }
   box.append(el('span', d.category.name, 'type'), el('div', d.tagline, 'tag2'), el('p', d.description));
   const dl = el('dl'); for (const [k, v] of [['Founded', d.founded], ['Best time', d.best_time], ['Address', d.address], ['Visits', live && d.visit_count.toLocaleString()]]) if (v) dl.append(el('dt', k), el('dd', String(v)));
-  box.append(dl); if (live) box.append(ratingRow(d)); box.append(el('h3', 'Fun facts')); const ul = el('ul'); d.facts.forEach(f => ul.append(el('li', f))); box.append(ul);
+  box.append(dl); if (live) box.append(ratingRow(d)); if (d.facts.length) box.append(el('h3', 'Fun facts')); const ul = el('ul'); d.facts.forEach(f => ul.append(el('li', f))); box.append(ul);
   const n = d.encounters.filter(e => found().includes(e.slug)).length;
   if (d.encounters.length) box.append(el('div', `Rare finds: ${n} of ${d.encounters.length}`, 'found'));
   dealCard(no, rare);

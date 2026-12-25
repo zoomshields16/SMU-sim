@@ -46,3 +46,5 @@
 #card .stars button:disabled { cursor:default; }
 #card .stars button:focus-visible { outline:2px solid #4f5c78; border-radius:4px; }
 #card .rate .note { grid-column:1/-1; font-size:12px; color:#5b4a37; }
+
+.mk.loading .coin { animation:spin 1s .4s linear infinite; }
