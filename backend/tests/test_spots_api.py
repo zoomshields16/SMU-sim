@@ -198,8 +198,17 @@ def test_inactive_spot_is_404(client: TestClient, session: Session, bagels: Spot
     assert client.get("/api/spots/906").status_code == 404
 
 
-def test_categories_are_listed_by_name(client: TestClient, session: Session, food: Category):
-    session.add(Category(slug="arts", name="Arts"))
+def test_categories_are_listed_by_name_without_empty_ones(client: TestClient, session: Session):
+    food, arts, hidden = (Category(slug=n.lower(), name=n) for n in ("Food", "Arts", "Hidden"))
+    session.add_all(
+        [
+            make_spot("901", food),
+            make_spot("902", food),
+            make_spot("903", arts),
+            make_spot("904", hidden, active=False),
+            Category(slug="empty", name="Empty"),
+        ]
+    )
     session.commit()
 
     assert client.get("/api/categories").json() == [

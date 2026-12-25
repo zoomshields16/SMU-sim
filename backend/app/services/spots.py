@@ -10,7 +10,12 @@ from app.schemas import CategoryOut, EncounterOut, SpotDetail, SpotSummary
 
 
 def list_categories(session: Session) -> list[Category]:
-    return list(session.scalars(select(Category).order_by(Category.name)))
+    """Only categories with a spot on the map, so filtering never shows an empty one."""
+    return list(
+        session.scalars(
+            select(Category).where(Category.spots.any(Spot.active)).order_by(Category.name)
+        )
+    )
 
 
 def list_spots(session: Session) -> list[SpotSummary]:
