@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     database_url: str
     allowed_origins: str = ""  # separated by commas
+    trusted_proxy_header: str = ""  # only set this when running behind that proxy
 
     @property
     def origins(self) -> list[str]:

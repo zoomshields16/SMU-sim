@@ -53,7 +53,10 @@ def client(session: Session) -> Iterator[TestClient]:
     """Calls the API using the test's own session, so it sees rows the test has added."""
     from app.db import get_session
     from app.main import app
+    from app.rate_limit import rating_limit, visit_limit
 
     app.dependency_overrides[get_session] = lambda: session
+    rating_limit.hits.clear()
+    visit_limit.hits.clear()
     yield TestClient(app)
     app.dependency_overrides.clear()
