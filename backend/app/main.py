@@ -28,6 +28,9 @@ def database_error(request: Request, error: SQLAlchemyError) -> JSONResponse:
     return JSONResponse({"detail": "Database unavailable"}, status_code=503)
 
 
+if not get_settings().origins:
+    logger.warning("ALLOWED_ORIGINS is empty, so browsers will block the map from using this API")
+
 app.include_router(health.router, prefix="/api")
 app.include_router(spots.router, prefix="/api")
 app.include_router(visitors.router, prefix="/api")

@@ -8,8 +8,8 @@ function visitorId() {
   return id;
 }
 
-async function call(path, { signal = AbortSignal.timeout(3000), ...options } = {}) {
-  const headers = { 'X-Visitor-Id': visitorId(), ...options.body && { 'Content-Type': 'application/json' } };
+async function call(path, { signal = AbortSignal.timeout(3000), anonymous, ...options } = {}) {
+  const headers = { ...!anonymous && { 'X-Visitor-Id': visitorId() }, ...options.body && { 'Content-Type': 'application/json' } };
   const response = await fetch(API + path, { ...options, headers, signal });
   if (!response.ok) throw Object.assign(new Error(`${path} returned ${response.status}`), { status: response.status });
   return response.status === 204 ? null : response.json();
@@ -25,7 +25,7 @@ function spotsFile() {
 let list = [];
 export async function getSpots() {
   try {
-    list = await call('/spots');
+    list = await call('/spots', { anonymous: true }); // no ID needed, which saves the browser a request
     if (!list.length) throw new Error('the database has no spots');
   } catch (error) { console.warn('Using spots.json:', error.message); list = await spotsFile(); }
   return list;
