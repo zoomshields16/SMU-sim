@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from app import rate_limit
 from app.config import get_settings
 from app.models import Category, Visit
-from app.rate_limit import HOUR, RateLimit
+from app.rate_limit import HOUR, RateLimit, rating_limit, visit_limit
 from tests.helpers import make_spot
 
 
@@ -24,9 +24,20 @@ def clock(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 @pytest.fixture
-def spot(session: Session) -> None:
+def spot(session: Session, low_limits: None) -> None:
     session.add(make_spot("906", Category(slug="food", name="Food")))
     session.commit()
+
+
+def test_limits_leave_room_for_a_campus_sharing_one_connection():
+    assert (rating_limit.per_hour, visit_limit.per_hour) == (300, 2000)
+
+
+@pytest.fixture
+def low_limits(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Smaller limits, so the tests can reach them quickly."""
+    monkeypatch.setattr(rating_limit, "per_hour", 30)
+    monkeypatch.setattr(visit_limit, "per_hour", 40)
 
 
 def rate(client: TestClient, **headers: str):
@@ -60,7 +71,7 @@ def test_forgets_connections_that_have_gone_quiet(clock: list[float]):
     assert list(limit.hits) == ["new"]
 
 
-def test_ratings_stop_at_30_an_hour_even_with_new_visitor_ids(
+def test_ratings_stop_at_the_limit_even_with_new_visitor_ids(
     client: TestClient, spot: None, clock: list[float]
 ):
     assert {rate(client).status_code for _ in range(30)} == {200}
@@ -75,16 +86,16 @@ def test_ratings_stop_at_30_an_hour_even_with_new_visitor_ids(
     assert rate(client).status_code == 200
 
 
-def test_visits_stop_at_200_an_hour_and_are_counted_apart_from_ratings(
+def test_visits_stop_at_the_limit_and_are_counted_apart_from_ratings(
     client: TestClient, session: Session, spot: None, clock: list[float]
 ):
     def visit() -> int:
         headers = {"X-Visitor-Id": str(uuid4())}
         return client.post("/api/spots/906/visit", headers=headers).status_code
 
-    assert {visit() for _ in range(200)} == {204}
+    assert {visit() for _ in range(40)} == {204}
     assert visit() == 429
-    assert session.scalar(select(func.count()).select_from(Visit)) == 200
+    assert session.scalar(select(func.count()).select_from(Visit)) == 40
     assert rate(client).status_code == 200
     assert client.get("/api/spots").status_code == 200
 
@@ -154,11 +165,39 @@ def test_a_wrong_proxy_setting_is_logged_once_without_any_ip(
         ("2001:db8:1:2::5", "2001:db8:1:2::/64"),
         ("2001:db8:1:2:ffff::9", "2001:db8:1:2::/64"),
         ("::ffff:203.0.113.1", "203.0.113.1"),
-        ("nonsense", "nonsense"),
+        # Some proxies add the port, which changes with every new connection.
+        ("203.0.113.1:51234", "203.0.113.1"),
+        ("[2001:db8:1:2::5]:443", "2001:db8:1:2::/64"),
+        ("nonsense", None),
+        ("", None),
     ],
 )
-def test_connection_names(value: str, key: str):
+def test_connection_names(value: str, key: str | None):
     assert rate_limit.connection_key(value) == key
+
+
+def test_junk_in_the_proxy_header_does_not_dodge_the_limit(
+    client: TestClient, spot: None, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(get_settings(), "trusted_proxy_header", "X-Real-IP")
+
+    codes = [rate(client, X_Real_IP=f"junk-{n}").status_code for n in range(31)]
+
+    assert codes[-1] == 429
+
+
+def test_warns_at_startup_when_no_website_is_allowed():
+    def start(origins: str) -> str:
+        return subprocess.run(
+            [sys.executable, "-c", "import app.main"],
+            env=os.environ | {"ALLOWED_ORIGINS": origins},
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stderr
+
+    assert "ALLOWED_ORIGINS" in start("")
+    assert start("http://localhost:8765") == ""
 
 
 def test_the_api_starts_on_a_server_without_timezone_files():

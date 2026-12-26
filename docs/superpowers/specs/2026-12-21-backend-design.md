@@ -271,8 +271,10 @@ It's not a password and isn't treated as one. It just ties a rating to a browser
 
 Only the write endpoints are limited, by IP:
 
-- ratings: 30 per hour per IP
-- visits: 200 per hour per IP
+- ratings: 300 per hour per IP
+- visits: 2,000 per hour per IP
+
+These are high because many students on campus Wi-Fi can share one IP.
 
 Going over returns 429. The counts live in memory in the API process, so no IP
 ever gets written to the database or the logs. This works because there's one API

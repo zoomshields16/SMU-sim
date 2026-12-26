@@ -31,7 +31,7 @@ class RateLimit:
         self.lock = Lock()  # requests run on several threads at once
 
     def __call__(self, request: Request) -> None:
-        seconds = self.wait(connection_key(client_ip(request)))
+        seconds = self.wait(client_key(request))
         if seconds:
             raise HTTPException(
                 429, "Too many requests. Try again later.", {"Retry-After": str(seconds)}
@@ -56,18 +56,18 @@ class RateLimit:
         self.next_cleanup = now + HOUR
 
 
-def client_ip(request: Request) -> str:
-    """The visitor's IP. Behind a proxy it's in a header, which only the proxy can be trusted on."""
+def client_key(request: Request) -> str:
+    """Which connection a request came from. Behind a proxy, the real IP is in a header."""
     header = get_settings().trusted_proxy_header
     if header:
         # The header can be there more than once, so join them all and keep the order.
-        value = ",".join(request.headers.getlist(header))
-        if value:
-            return value
-        warn_about_proxy(f"TRUSTED_PROXY_HEADER is {header}, but requests don't have it")
+        key = connection_key(",".join(request.headers.getlist(header)))
+        if key:
+            return key
+        warn_about_proxy(f"TRUSTED_PROXY_HEADER is {header}, but a request had no usable IP in it")
     elif "x-forwarded-for" in request.headers:
         warn_about_proxy("Requests come through a proxy, but TRUSTED_PROXY_HEADER isn't set")
-    return request.client.host if request.client else "unknown"
+    return connection_key(request.client.host if request.client else "") or "unknown"
 
 
 @lru_cache
@@ -76,13 +76,19 @@ def warn_about_proxy(problem: str) -> None:
     logger.warning("%s. All visitors may be sharing one hourly limit.", problem)
 
 
-def connection_key(value: str) -> str:
+def connection_key(value: str) -> str | None:
+    """Turn an IP into the name its requests are counted under, or None if it isn't an IP."""
     # If there's a list, our proxy added the last one. A visitor can make up the rest.
     value = value.rsplit(",", 1)[-1].strip()
+    # Drop the port, if there is one: 203.0.113.1:51234 or [2001:db8::1]:443
+    if value.startswith("["):
+        value = value[1:].partition("]")[0]
+    elif value.count(":") == 1:
+        value = value.partition(":")[0]
     try:
         ip = ip_address(value)
     except ValueError:
-        return value
+        return None
     if isinstance(ip, IPv6Address):
         if ip.ipv4_mapped:
             return str(ip.ipv4_mapped)
@@ -91,5 +97,6 @@ def connection_key(value: str) -> str:
     return str(ip)
 
 
-rating_limit = RateLimit(30)
-visit_limit = RateLimit(200)
+# High enough for many students sharing one campus Wi-Fi address.
+rating_limit = RateLimit(300)
+visit_limit = RateLimit(2000)
